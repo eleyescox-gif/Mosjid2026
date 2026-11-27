@@ -140,7 +140,11 @@ window.syncStateFromCloud = function(cloudState) {
     let recycleBin = cloudState.global_recycle_bin || [];
     const now = new Date();
     recycleBin = recycleBin.filter(item => {
-        const deletedAt = new Date(item.deletedAt);
+        if (!item) return false;
+        const ts = item.deletedAt || item.deleted_at;
+        if (!ts) return false;
+        const deletedAt = new Date(ts);
+        if (isNaN(deletedAt.getTime())) return false;
         const diffTime = Math.abs(now - deletedAt);
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         return diffDays <= 30;
@@ -177,6 +181,12 @@ window.syncStateFromCloud = function(cloudState) {
     localStorage.setItem('mosque_committee', JSON.stringify(state.committee));
     localStorage.setItem('mosque_global_recycle_bin', JSON.stringify(state.global_recycle_bin));
     
+    // Auto-apply pending advance deductions when a new month arrives (for admin/cashier sessions)
+    if (state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'cashier')) {
+        if (typeof normalizeNegativeOpeningArrears === 'function') normalizeNegativeOpeningArrears();
+        if (typeof processAdvanceDeductions === 'function') processAdvanceDeductions();
+    }
+
     // Re-render UI with new data
     if (typeof refreshAppUI === 'function') {
         refreshAppUI();
@@ -337,6 +347,15 @@ function processAdvanceDeductions(preferredReceiptNo, paymentDate) {
 
         const fee = parseFloat(member.monthly_fee || 0);
         if (fee <= 0) return;
+
+        // First settle any positive opening_arrears so a member never holds both opening due and advance simultaneously
+        const positiveOpening = parseFloat(member.opening_arrears || 0);
+        if (positiveOpening > 0 && advance > 0) {
+            const deductOpening = Math.min(advance, positiveOpening);
+            member.opening_arrears = parseFloat((positiveOpening - deductOpening).toFixed(2));
+            advance = parseFloat((advance - deductOpening).toFixed(2));
+            stateChanged = true;
+        }
 
         const joinParts = (member.join_date || '2025-01-01').split('-');
         const joinYear = parseInt(joinParts[0]) || 2025;
@@ -1601,26 +1620,53 @@ function deleteTransaction(txId, event) {
         return;
     }
 
-    // Safety backup to global recycle bin
+    // Safety backup to global recycle bin (full restorable snapshot with standard deletedAt field)
     if (!state.global_recycle_bin) state.global_recycle_bin = [];
     state.global_recycle_bin.unshift({
         type: 'TRANSACTION',
+        label: desc,
         data: { ...tx },
-        deleted_at: new Date().toISOString(),
-        deleted_by: state.currentUser.name || state.currentUser.role
+        deletedAt: new Date().toISOString(),
+        deleted_by: state.currentUser.name || state.currentUser.role,
+        members: JSON.parse(JSON.stringify(state.members || [])),
+        transactions: JSON.parse(JSON.stringify(state.transactions || [])),
+        subscriptions: JSON.parse(JSON.stringify(state.subscriptions || [])),
+        committee: JSON.parse(JSON.stringify(state.committee || []))
     });
 
-    // If subscription payment with receipt_no and member_id
-    if (tx.member_id && tx.receipt_no) {
-        state.subscriptions.forEach(s => {
-            if (s.member_id === tx.member_id && String(s.receipt_no) === String(tx.receipt_no)) {
-                s.status = 'Unpaid';
-                s.amount_paid = 0;
-                s.receipt_no = '';
-                delete s.payment_date;
-                delete s.last_payment_date;
+    // If subscription payment with member_id: rollback monthly subs, advance balance, and opening_arrears accurately
+    if (tx.member_id && tx.transaction_type === 'INCOME' && tx.category === 'Subscription') {
+        const member = state.members.find(m => m && m.id === tx.member_id);
+        const fee = member ? parseFloat(member.monthly_fee || 0) : 0;
+        let rolledBackFromSubs = 0;
+
+        if (tx.receipt_no) {
+            state.subscriptions.forEach(s => {
+                if (s && s.member_id === tx.member_id && String(s.receipt_no) === String(tx.receipt_no)) {
+                    rolledBackFromSubs += parseFloat(s.amount_paid || 0);
+                    s.status = 'Unpaid';
+                    s.amount_paid = 0;
+                    s.due_amount = fee;
+                    s.receipt_no = '';
+                    delete s.payment_date;
+                    delete s.last_payment_date;
+                }
+            });
+        }
+
+        // Rollback any leftover amount that went to advance_balance or paid off opening_arrears
+        let leftover = parseFloat((parseFloat(tx.amount || 0) - rolledBackFromSubs).toFixed(2));
+        if (member && leftover > 0.01) {
+            const currentAdv = getMemberAdvanceBalance(member.id);
+            if (currentAdv > 0) {
+                const deductAdv = Math.min(currentAdv, leftover);
+                setMemberTotalAdvance(member, parseFloat((currentAdv - deductAdv).toFixed(2)));
+                leftover = parseFloat((leftover - deductAdv).toFixed(2));
             }
-        });
+            if (leftover > 0.01) {
+                member.opening_arrears = parseFloat((parseFloat(member.opening_arrears || 0) + leftover).toFixed(2));
+            }
+        }
     }
 
     // Remove transaction
@@ -2486,7 +2532,7 @@ function renderStatementTable() {
     document.getElementById('stmtTotalPaid').innerHTML = '৳ ' + englishToBanglaNum(totalPaidSum.toFixed(0));
     document.getElementById('stmtTotalDue').innerHTML = finalDue > 0 ? '৳ ' + englishToBanglaNum(finalDue.toFixed(0)) : '৳ ০';
 
-    var advanceVal = parseFloat(member.advance_balance || 0);
+    var advanceVal = getMemberAdvanceBalance(member.id);
     document.getElementById('stmtAdvanceBalance').innerHTML = advanceVal > 0 
         ? '৳ ' + englishToBanglaNum(advanceVal.toFixed(0)) 
         : '৳ ০';
@@ -2699,11 +2745,19 @@ function openMemberDetails(memberId) {
         }
     }
 
-    // Configure Send Due SMS button
+    // Configure Send Due SMS button (show for committee roles whenever member has dues; guide user if phone missing)
     const sendSmsBtn = document.getElementById('mdSendSmsBtn');
     if (sendSmsBtn) {
-        if ((role === 'admin' || role === 'secretary' || role === 'cashier') && totalDue > 0 && member.phone) {
+        if ((role === 'admin' || role === 'secretary' || role === 'cashier' || role === 'president') && totalDue > 0) {
             sendSmsBtn.style.display = 'flex';
+            const cleanPh = cleanBDPhoneNumber(member.phone);
+            if (!cleanPh || cleanPh.length !== 11) {
+                sendSmsBtn.innerHTML = '<i class="fa-solid fa-comment-sms"></i> বকেয়া এসএমএস পাঠান (মোবাইল নম্বর যোগ করুন)';
+                sendSmsBtn.style.opacity = '0.78';
+            } else {
+                sendSmsBtn.innerHTML = '<i class="fa-solid fa-comment-sms"></i> বকেয়া এসএমএস নোটিশ পাঠান';
+                sendSmsBtn.style.opacity = '1';
+            }
             sendSmsBtn.onclick = () => openSendMemberDueSmsModal(member.id);
         } else {
             sendSmsBtn.style.display = 'none';
@@ -2803,8 +2857,16 @@ function handleEasyPaymentSubmit(e) {
         member.opening_arrears = -credit;
     }
 
-    // Step 2: Chronologically allocate new cash payment to unpaid months up to current month limit
+    // Step 1b: Settle any positive opening_arrears (previous due) first before monthly subscriptions
     let remainingPaid = totalPaid;
+    const positiveOpening = parseFloat(member.opening_arrears || 0);
+    if (positiveOpening > 0 && remainingPaid > 0) {
+        const payForOpening = Math.min(remainingPaid, positiveOpening);
+        member.opening_arrears = parseFloat((positiveOpening - payForOpening).toFixed(2));
+        remainingPaid = parseFloat((remainingPaid - payForOpening).toFixed(2));
+    }
+
+    // Step 2: Chronologically allocate remaining cash payment to unpaid months up to current month limit
     for (let year = joinYear; year <= currentYear && remainingPaid > 0; year++) {
         const startM = year === joinYear ? joinMonth : 1;
         const endM = year === currentYear ? currentMonthLimit : 12;
@@ -3080,8 +3142,8 @@ function handleCategoryChange() {
 function handleTransactionSubmit(e) {
     e.preventDefault();
     
-    if (state.currentUser.role === 'secretary') {
-        alert("আপনার এই লেনদেন এন্ট্রি করার অনুমতি নেই!");
+    if (!state.currentUser || (state.currentUser.role !== 'admin' && state.currentUser.role !== 'cashier')) {
+        alert("শুধুমাত্র এডমিন এবং ক্যাশিয়ার লেনদেন এন্ট্রি করতে পারবেন!");
         return;
     }
 
@@ -3342,11 +3404,13 @@ function loadReports() {
         const txDate = tx.date;
         const val = parseFloat(tx.amount || 0);
         const pm = (tx.payment_mode || tx.payment_method || 'CASH').toUpperCase();
-        if (tx.transaction_type === 'TRANSFER') {
-            if (pm === 'CASH_TO_BANK') bankBal += val;
-            else if (pm === 'BANK_TO_CASH') bankBal -= val;
-        } else if (pm === 'BANK') {
-            bankBal += tx.transaction_type === 'INCOME' ? val : -val;
+        if (txDate <= endDate) {
+            if (tx.transaction_type === 'TRANSFER') {
+                if (pm === 'CASH_TO_BANK') bankBal += val;
+                else if (pm === 'BANK_TO_CASH') bankBal -= val;
+            } else if (pm === 'BANK') {
+                bankBal += tx.transaction_type === 'INCOME' ? val : -val;
+            }
         }
 
         const inPeriod = (txDate >= startDate && txDate <= endDate);
@@ -3501,18 +3565,20 @@ function generateAdvancedPrintReport() {
         const inPeriod = (txDate >= startDate && txDate <= endDate);
         const before = (txDate < startDate);
 
-        if (tx.transaction_type === 'TRANSFER') {
-            if (pm === 'CASH_TO_BANK') {
-                bankBal += val;
-                cashBal -= val;
-            } else if (pm === 'BANK_TO_CASH') {
-                bankBal -= val;
-                cashBal += val;
+        if (txDate <= endDate) {
+            if (tx.transaction_type === 'TRANSFER') {
+                if (pm === 'CASH_TO_BANK') {
+                    bankBal += val;
+                    cashBal -= val;
+                } else if (pm === 'BANK_TO_CASH') {
+                    bankBal -= val;
+                    cashBal += val;
+                }
+            } else if (pm === 'BANK') {
+                bankBal += tx.transaction_type === 'INCOME' ? val : -val;
+            } else {
+                cashBal += tx.transaction_type === 'INCOME' ? val : -val;
             }
-        } else if (pm === 'BANK') {
-            bankBal += tx.transaction_type === 'INCOME' ? val : -val;
-        } else {
-            cashBal += tx.transaction_type === 'INCOME' ? val : -val;
         }
 
         if (before) { 
@@ -3638,8 +3704,8 @@ ${getPadHeaderHTML('আয়-ব্যয় বিবরণী', periodLabel, 
 <div class="bnksec">
 <h4>&#127974; ব্যাংক ও নগদ হিসাব সারসংক্ষেপ</h4>
 <div class="br"><span>প্রাথমিক ব্যাংক ব্যালেন্স:</span><span>৳ ${englishToBanglaNum(parseFloat(state.settings.initial_bank_balance||0).toFixed(2))}</span></div>
-<div class="br"><span>বর্তমান ব্যাংক জমা:</span><span style="font-weight:700;color:#1565c0;">৳ ${englishToBanglaNum(Math.max(0,bankBal).toFixed(2))}</span></div>
-<div class="br"><span>বর্তমান নগদ জমা:</span><span style="font-weight:700;color:#e65100;">৳ ${englishToBanglaNum(Math.max(0,cashBal).toFixed(2))}</span></div>
+<div class="br"><span>সমাপনী ব্যাংক জমা:</span><span style="font-weight:700;color:#1565c0;">${bankBal < 0 ? '-' : ''}৳ ${englishToBanglaNum(Math.abs(bankBal).toFixed(2))}</span></div>
+<div class="br"><span>সমাপনী হাতে নগদ:</span><span style="font-weight:700;color:${cashBal < 0 ? '#b71c1c' : '#e65100'};">${cashBal < 0 ? '-' : ''}৳ ${englishToBanglaNum(Math.abs(cashBal).toFixed(2))}</span></div>
 </div>
 <div class="clsbox"><span style="font-size:12px;font-weight:700;color:#4a148c;">সমাপ্তি উদ্বৃত্ত (Closing Balance):</span><span style="font-size:16px;font-weight:900;color:${closingBal>=0?'#4a148c':'#b71c1c'};">${closingBal>=0?'':'-'}৳ ${englishToBanglaNum(Math.abs(closingBal).toFixed(2))}</span></div>
 <div class="sigs"><div class="sig">কোষাধ্যক্ষ</div><div class="sig">সাধারণ সম্পাদক</div><div class="sig">সভাপতি</div></div>
@@ -4106,7 +4172,15 @@ function handleWaiverSubmit(e) {
     const joinYear = parseInt(joinParts[0]) || 2025;
     const joinMonth = parseInt(joinParts[1]) || 1;
     
-    // Allocate waiver amount as subscription fee reductions chronologically
+    // First apply waiver against any positive opening_arrears (previous due)
+    const positiveOpening = parseFloat(member.opening_arrears || 0);
+    if (positiveOpening > 0 && remainingWaiver > 0) {
+        const waiveOpening = Math.min(remainingWaiver, positiveOpening);
+        member.opening_arrears = parseFloat((positiveOpening - waiveOpening).toFixed(2));
+        remainingWaiver = parseFloat((remainingWaiver - waiveOpening).toFixed(2));
+    }
+
+    // Allocate remaining waiver amount as subscription fee reductions chronologically
     for (let year = joinYear; year <= currentYear && remainingWaiver > 0; year++) {
         const startM = year === joinYear ? joinMonth : 1;
         const endM = year === currentYear ? currentMonthLimit : 12;
@@ -4276,14 +4350,15 @@ function renderGlobalRecycleBin() {
 
     const now = new Date();
 
-    // Sort descending by deletedAt
-    const sortedBin = [...state.global_recycle_bin].sort((a, b) => new Date(b.deletedAt) - new Date(a.deletedAt));
+    // Sort descending by deletedAt (with safe fallback for legacy deleted_at)
+    const getSnapTs = (s) => (s && (s.deletedAt || s.deleted_at)) || new Date().toISOString();
+    const sortedBin = [...state.global_recycle_bin].filter(Boolean).sort((a, b) => new Date(getSnapTs(b)) - new Date(getSnapTs(a)));
 
     sortedBin.forEach((snapshot, sortedIndex) => {
         // Find original index
         const originalIndex = state.global_recycle_bin.indexOf(snapshot);
-        
-        const deletedDate = new Date(snapshot.deletedAt);
+        const snapTs = getSnapTs(snapshot);
+        const deletedDate = new Date(snapTs);
         const diffMs = now - deletedDate;
         const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
         const remainingDays = Math.max(0, 30 - diffDays);
@@ -4298,9 +4373,14 @@ function renderGlobalRecycleBin() {
         card.style.background = '#fff8e5';
         card.style.fontSize = '12px';
 
+        const datePart = String(snapTs).includes('T') ? String(snapTs).split('T')[0] : String(snapTs).substring(0, 10);
+        const txLabelHtml = snapshot.type === 'TRANSACTION' && snapshot.label
+            ? `<div style="font-size: 10.5px; color: #b71c1c; font-weight: 600; margin-top: 2px;">মুছে ফেলা লেনদেন: ${snapshot.label}</div>`
+            : '';
         card.innerHTML = `
             <div>
-                <strong>${formatDate(snapshot.deletedAt.split('T')[0])}</strong> - ${new Date(snapshot.deletedAt).toLocaleTimeString('bn-BD')}
+                <strong>${formatDate(datePart)}</strong> - ${deletedDate.toLocaleTimeString('bn-BD')}
+                ${txLabelHtml}
                 <div style="font-size: 10px; color: #856404; margin-top: 2px;">
                     <i class="fa-solid fa-clock"></i> আর ${englishToBanglaNum(remainingDays.toString())} দিন পর মুছে যাবে
                 </div>
@@ -4884,7 +4964,7 @@ function filterAdminMemberDropdown() {
         var realIndex = state.members.findIndex(function(mem) { return mem.id === m.id; }) + 1;
         var displayNum = String(realIndex).padStart(2, '0');
         var due = calculateMemberTotalDue(m.id);
-        var advance = parseFloat(m.advance_balance || 0);
+        var advance = getMemberAdvanceBalance(m.id);
 
         var item = document.createElement('div');
         item.style.cssText = 'padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;';
@@ -4920,7 +5000,7 @@ function selectAdminMember(memberId) {
     var realIndex = state.members.findIndex(function(m) { return m.id === member.id; }) + 1;
     var memberNum = englishToBanglaNum(String(realIndex).padStart(2, '0'));
     var due = calculateMemberTotalDue(memberId);
-    var advance = parseFloat(member.advance_balance || 0);
+    var advance = getMemberAdvanceBalance(memberId);
 
     document.getElementById('adminSelectedMemberName').innerHTML = memberNum + '. ' + member.name;
     
@@ -6943,7 +7023,7 @@ function openSendMemberDueSmsModal(memberId) {
     if (!gw.api_key) {
         if (confirm("এসএমএস গেটওয়ের API Key এখনও সেটআপ করা হয়নি। আপনি কি এখন সেটিংস পেজে গিয়ে সেটআপ করতে চান?")) {
             closeModal('member-details-modal');
-            switchView('settings');
+            switchView('profile');
         }
         return;
     }
@@ -7046,7 +7126,7 @@ function openBulkDueSmsModal() {
     const gw = state.settings.sms_gateway || {};
     if (!gw.api_key) {
         alert("বাল্ক এসএমএস পাঠানোর পূর্বে এডমিন সেটিংস থেকে API Key ও Caller ID কনফিগার করুন!");
-        switchView('settings');
+        switchView('profile');
         return;
     }
 
