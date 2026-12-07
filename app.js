@@ -584,19 +584,12 @@ function loadState() {
     // Apply Settings (Name, Address, Logo) to UI
     applySettingsToUI();
     
-    const cleanedDupes = deduplicateTransactions();
-    const fixedImamDate = fixImamSalaryTransactionDate();
-    // Normalize any negative opening arrears into subscription records
-    normalizeNegativeOpeningArrears();
-
-    // Process any pending advance payments
-    processAdvanceDeductions();
-
-    // Cleanup soft-deleted members after 60 days
-    cleanupPermanentlyDeletedMembers();
+    // CRITICAL DATA-SAFETY FIX: Do NOT run auto-deductions or cleanup mutations on stale localStorage
+    // before Firebase cloud sync completes. Otherwise an outdated device could overwrite newer server entries!
+    // Auto-deductions run safely inside syncStateFromCloud() AFTER fresh cloud data arrives.
 }
 
-function saveState() {
+function saveState(options = {}) {
     localStorage.setItem('mosque_members', JSON.stringify(state.members));
     localStorage.setItem('mosque_transactions', JSON.stringify(state.transactions));
     localStorage.setItem('mosque_subscriptions', JSON.stringify(state.subscriptions));
@@ -605,9 +598,9 @@ function saveState() {
     localStorage.setItem('mosque_committee', JSON.stringify(state.committee));
     localStorage.setItem('mosque_global_recycle_bin', JSON.stringify(state.global_recycle_bin));
     
-    // Cloud Sync
+    // Cloud Sync (conflict-protected; only Admin deletions pass allowDeletion: true)
     if (window.FirebaseSync && window.FirebaseSync.pushState) {
-        window.FirebaseSync.pushState(state);
+        window.FirebaseSync.pushState(state, options);
     }
 }
 
@@ -1533,7 +1526,8 @@ function renderRecentTransactions() {
         return;
     }
 
-    const canDelete = state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'cashier');
+    const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+    const isCashier = state.currentUser && state.currentUser.role === 'cashier';
 
     recents.forEach(tx => {
         const item = document.createElement('div');
@@ -1564,11 +1558,22 @@ function renderRecentTransactions() {
         else if (tx.payment_mode === 'CASH_TO_BANK') modeText = 'ক্যাশ ➔ ব্যাংক';
         else if (tx.payment_mode === 'BANK_TO_CASH') modeText = 'ব্যাংক ➔ ক্যাশ';
 
-        const deleteBtnHtml = canDelete ? `
-            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="লেনদেন মুছুন" style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 11px; margin-left: 6px; transition: all .2s;">
+        const pendingDelBadge = tx.delete_requested
+            ? `<span style="display:inline-block; font-size:9.5px; background:#fff3cd; color:#856404; border:1px solid #ffeeba; padding:1px 6px; border-radius:10px; margin-left:4px; font-weight:600;">এডমিন অনুমোদনের অপেক্ষায়</span>`
+            : '';
+
+        let deleteBtnHtml = '';
+        if (isAdmin) {
+            deleteBtnHtml = `
+            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="লেনদেন মুছুন (এডমিন)" style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 11px; margin-left: 6px; transition: all .2s;">
                 <i class="fa-solid fa-trash-can"></i>
-            </button>
-        ` : '';
+            </button>`;
+        } else if (isCashier && !tx.delete_requested) {
+            deleteBtnHtml = `
+            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="ডিলিট অনুমোদন আবেদন করুন" style="background: #fff8e1; color: #e65100; border: 1px solid #ffe0b2; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 10.5px; margin-left: 6px; transition: all .2s;">
+                <i class="fa-solid fa-trash-can-arrow-up"></i>
+            </button>`;
+        }
 
         item.innerHTML = `
             <div class="tx-left" style="gap: 10px;">
@@ -1576,7 +1581,7 @@ function renderRecentTransactions() {
                     <i class="fa-solid ${icon}"></i>
                 </div>
                 <div class="tx-details">
-                    <h5 style="font-size: 13px; margin-bottom: 2px;">${tx.description || CATEGORIES_BN[tx.category] || tx.category}</h5>
+                    <h5 style="font-size: 13px; margin-bottom: 2px;">${tx.description || CATEGORIES_BN[tx.category] || tx.category} ${pendingDelBadge}</h5>
                     <p style="font-size: 11px;">${formatDate(tx.date)} ${tx.receipt_no ? `| রশিদ: ${englishToBanglaNum(tx.receipt_no)}` : ''}</p>
                 </div>
             </div>
@@ -1594,19 +1599,17 @@ function renderRecentTransactions() {
     });
 }
 
-// Delete Transaction with confirmation, balance update and recycle bin backup
-function deleteTransaction(txId, event) {
-    if (event) event.stopPropagation();
-    
-    if (!state.currentUser || (state.currentUser.role !== 'admin' && state.currentUser.role !== 'cashier')) {
-        alert("শুধুমাত্র এডমিন বা ক্যাশিয়ার লেনদেন মুছে ফেলতে পারবেন!");
-        return;
+// Internal Admin-only executor for removing a transaction with full accounting rollback & recycle bin backup
+function executeTransactionDeletion(txId, skipConfirm = false) {
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+        alert("শুধুমাত্র এডমিন লেনদেন ডিলিট অনুমোদন বা মুছে ফেলতে পারবেন!");
+        return false;
     }
 
-    const txIndex = state.transactions.findIndex(t => t.id === txId);
+    const txIndex = state.transactions.findIndex(t => t && t.id === txId);
     if (txIndex === -1) {
         alert("লেনদেনটি খুঁজে পাওয়া যায়নি!");
-        return;
+        return false;
     }
 
     const tx = state.transactions[txIndex];
@@ -1614,10 +1617,11 @@ function deleteTransaction(txId, event) {
     const typeLabel = tx.transaction_type === 'INCOME' ? 'আয় (+)' : (tx.transaction_type === 'EXPENSE' ? 'ব্যয় (-)' : 'ব্যাংক স্থানান্তর (⇄)');
     const amountStr = englishToBanglaNum(parseFloat(tx.amount || 0).toFixed(2));
 
-    const confirmMsg = `আপনি কি নিশ্চিত যে এই লেনদেনটি ডিলিট করতে চান?\n\n• বিবরণ: ${desc}\n• তারিখ: ${tx.date}\n• ধরন: ${typeLabel}\n• পরিমাণ: ৳ ${amountStr}\n\nডিলিট করলে ক্যাশ ও ব্যাংক ব্যালেন্স স্বয়ংক্রিয়ভাবে সমন্বয় হবে।`;
-    
-    if (!confirm(confirmMsg)) {
-        return;
+    if (!skipConfirm) {
+        const confirmMsg = `আপনি কি নিশ্চিত যে এই লেনদেনটি ডিলিট করতে চান?\n\n• বিবরণ: ${desc}\n• তারিখ: ${tx.date}\n• ধরন: ${typeLabel}\n• পরিমাণ: ৳ ${amountStr}\n\nডিলিট করলে ক্যাশ ও ব্যাংক ব্যালেন্স স্বয়ংক্রিয়ভাবে সমন্বয় হবে।`;
+        if (!confirm(confirmMsg)) {
+            return false;
+        }
     }
 
     // Safety backup to global recycle bin (full restorable snapshot with standard deletedAt field)
@@ -1669,20 +1673,98 @@ function deleteTransaction(txId, event) {
         }
     }
 
-    // Remove transaction
+    // Remove transaction and explicitly authorize deletion in cloud sync
     state.transactions.splice(txIndex, 1);
 
-    saveState();
+    saveState({ allowDeletion: true });
     refreshAppUI();
 
-    // Re-render modal list if open
     const modal = document.getElementById('all-transactions-modal');
     if (modal && modal.classList.contains('active')) {
         renderAllTransactionsModalList();
     }
 
-    alert(`"${desc}" (৳ ${amountStr}) লেনদেনটি সফলভাবে মুছে ফেলা হয়েছে।`);
+    alert(`"${desc}" (৳ ${amountStr}) লেনদেনটি এডমিন অনুমোদনে সফলভাবে মুছে ফেলা হয়েছে।`);
+    return true;
 }
+
+// Delete Transaction: Admin deletes directly; Cashier submits a deletion request for Admin approval
+function deleteTransaction(txId, event) {
+    if (event) event.stopPropagation();
+
+    if (!state.currentUser || (state.currentUser.role !== 'admin' && state.currentUser.role !== 'cashier')) {
+        alert("শুধুমাত্র এডমিন লেনদেন ডিলিট করতে পারবেন (ক্যাশিয়ার ডিলিট আবেদন পাঠাতে পারবেন)!");
+        return;
+    }
+
+    const tx = state.transactions.find(t => t && t.id === txId);
+    if (!tx) {
+        alert("লেনদেনটি খুঁজে পাওয়া যায়নি!");
+        return;
+    }
+
+    // Admin can delete directly
+    if (state.currentUser.role === 'admin') {
+        executeTransactionDeletion(txId, false);
+        return;
+    }
+
+    // Non-admin (Cashier): Must request Admin approval — NEVER deletes directly!
+    if (tx.delete_requested) {
+        alert("এই লেনদেনটি মুছে ফেলার আবেদন ইতিমধ্যেই এডমিনের অনুমোদনের জন্য পাঠানো হয়েছে।");
+        return;
+    }
+
+    const desc = tx.description || CATEGORIES_BN[tx.category] || tx.category || 'লেনদেন';
+    const amountStr = englishToBanglaNum(parseFloat(tx.amount || 0).toFixed(2));
+    const reason = prompt(`লেনদেনটি মুছতে এডমিনের অনুমোদন প্রয়োজন।\n\n• বিবরণ: ${desc}\n• পরিমাণ: ৳ ${amountStr}\n\nমুছে ফেলার কারণ লিখুন:`, "ভুল এন্ট্রি");
+    if (reason === null) return; // User cancelled
+
+    tx.delete_requested = true;
+    tx.delete_reason = (reason || 'ভুল এন্ট্রি').trim();
+    tx.delete_requested_by = state.currentUser.name || state.currentUser.role;
+    tx.delete_requested_at = new Date().toISOString();
+
+    saveState();
+    refreshAppUI();
+
+    const modal = document.getElementById('all-transactions-modal');
+    if (modal && modal.classList.contains('active')) {
+        renderAllTransactionsModalList();
+    }
+
+    alert(`"${desc}" (৳ ${amountStr}) লেনদেনটি ডিলিট করার আবেদন এডমিন প্যানেলে পাঠানো হয়েছে। এডমিন অনুমোদন না দেওয়া পর্যন্ত এটি মুছবে না।`);
+}
+
+// Admin Only: Approve pending transaction deletion request
+function approveTransactionDeletion(txId) {
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+        alert("শুধুমাত্র এডমিন লেনদেন ডিলিট আবেদন অনুমোদন করতে পারবেন!");
+        return;
+    }
+    executeTransactionDeletion(txId, false);
+}
+window.approveTransactionDeletion = approveTransactionDeletion;
+
+// Admin Only: Reject pending transaction deletion request
+function rejectTransactionDeletion(txId) {
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+        alert("শুধুমাত্র এডমিন লেনদেন ডিলিট আবেদন বাতিল করতে পারবেন!");
+        return;
+    }
+    const tx = state.transactions.find(t => t && t.id === txId);
+    if (!tx) return;
+
+    delete tx.delete_requested;
+    delete tx.delete_reason;
+    delete tx.delete_requested_by;
+    delete tx.delete_requested_at;
+
+    saveState();
+    refreshAppUI();
+    alert("লেনদেন ডিলিট আবেদনটি বাতিল করা হয়েছে। লেনদেনটি সুরক্ষিত থাকবে।");
+}
+window.rejectTransactionDeletion = rejectTransactionDeletion;
 
 // ── All Transactions Modal & Manager ──
 function openAllTransactionsModal() {
@@ -1703,7 +1785,8 @@ function renderAllTransactionsModalList() {
     if (!listContainer) return;
     listContainer.innerHTML = '';
 
-    const canDelete = state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'cashier');
+    const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+    const isCashier = state.currentUser && state.currentUser.role === 'cashier';
 
     let filtered = state.transactions.filter(tx => {
         if (typeFilter !== 'ALL' && tx.transaction_type !== typeFilter) return false;
@@ -1758,11 +1841,22 @@ function renderAllTransactionsModalList() {
         else if (tx.payment_mode === 'CASH_TO_BANK') modeText = 'ক্যাশ ➔ ব্যাংক';
         else if (tx.payment_mode === 'BANK_TO_CASH') modeText = 'ব্যাংক ➔ ক্যাশ';
 
-        const deleteBtnHtml = canDelete ? `
-            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="লেনদেন মুছুন" style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 11px; margin-left: 6px; transition: all .2s;">
+        const pendingDelBadge = tx.delete_requested
+            ? `<span style="display:inline-block; font-size:9.5px; background:#fff3cd; color:#856404; border:1px solid #ffeeba; padding:1px 6px; border-radius:10px; margin-left:4px; font-weight:600;">এডমিন অনুমোদনের অপেক্ষায়</span>`
+            : '';
+
+        let deleteBtnHtml = '';
+        if (isAdmin) {
+            deleteBtnHtml = `
+            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="লেনদেন মুছুন (এডমিন)" style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 11px; margin-left: 6px; transition: all .2s;">
                 <i class="fa-solid fa-trash-can"></i>
-            </button>
-        ` : '';
+            </button>`;
+        } else if (isCashier && !tx.delete_requested) {
+            deleteBtnHtml = `
+            <button type="button" onclick="deleteTransaction('${tx.id}', event)" title="ডিলিট অনুমোদন আবেদন করুন" style="background: #fff8e1; color: #e65100; border: 1px solid #ffe0b2; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 10.5px; margin-left: 6px; transition: all .2s;">
+                <i class="fa-solid fa-trash-can-arrow-up"></i>
+            </button>`;
+        }
 
         item.innerHTML = `
             <div class="tx-left" style="gap: 10px;">
@@ -1770,7 +1864,7 @@ function renderAllTransactionsModalList() {
                     <i class="fa-solid ${icon}"></i>
                 </div>
                 <div class="tx-details">
-                    <h5 style="font-size: 12.5px; margin-bottom: 2px;">${tx.description || CATEGORIES_BN[tx.category] || tx.category}</h5>
+                    <h5 style="font-size: 12.5px; margin-bottom: 2px;">${tx.description || CATEGORIES_BN[tx.category] || tx.category} ${pendingDelBadge}</h5>
                     <p style="font-size: 11px;">${formatDate(tx.date)} ${tx.receipt_no ? `| রশিদ: ${englishToBanglaNum(tx.receipt_no)}` : ''}</p>
                 </div>
             </div>
@@ -1799,9 +1893,10 @@ function renderPendingMembers() {
         return;
     }
 
-    const pendings = state.members.filter(m => m.status === 'Pending');
-    const deleteRequests = state.members.filter(m => m.delete_requested === true && m.status !== 'Deleted');
-    const totalCount = pendings.length + deleteRequests.length;
+    const pendings = state.members.filter(m => m && m.status === 'Pending');
+    const deleteRequests = state.members.filter(m => m && m.delete_requested === true && m.status !== 'Deleted');
+    const txDeleteRequests = (state.transactions || []).filter(t => t && t.delete_requested === true);
+    const totalCount = pendings.length + deleteRequests.length + txDeleteRequests.length;
     
     document.getElementById('pendingCount').innerText = englishToBanglaNum(totalCount.toString());
 
@@ -1847,6 +1942,27 @@ function renderPendingMembers() {
         `;
         container.appendChild(card);
     });
+
+    // Render Transaction Deletion Requests (Admin approval required)
+    txDeleteRequests.forEach(tx => {
+        const desc = tx.description || CATEGORIES_BN[tx.category] || tx.category || 'লেনদেন';
+        const amtStr = englishToBanglaNum(parseFloat(tx.amount || 0).toFixed(2));
+        const card = document.createElement('div');
+        card.className = 'pending-card';
+        card.style.borderLeft = '4px solid #e65100';
+        card.innerHTML = `
+            <div class="pending-details">
+                <h5>${desc} <span style="font-size: 9px; background: #ffe0b2; color: #bf360c; padding: 2px 6px; border-radius: 12px; margin-left: 5px;">লেনদেন ডিলিট আবেদন</span></h5>
+                <p><strong>৳ ${amtStr}</strong> | তারিখ: ${formatDate(tx.date)} | আবেদনকারী: ${tx.delete_requested_by || 'ক্যাশিয়ার'}</p>
+                <p style="font-size: 10.5px; color: #b71c1c;">কারণ: ${tx.delete_reason || 'উল্লেখ নেই'}</p>
+            </div>
+            <div class="pending-actions">
+                <button class="btn btn-primary btn-small" style="background-color: var(--danger-color); border-color: var(--danger-color);" onclick="approveTransactionDeletion('${tx.id}')">অনুমোদন</button>
+                <button class="btn btn-secondary btn-small" onclick="rejectTransactionDeletion('${tx.id}')">বাতিল</button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
 }
 
 // Approve pending member
@@ -1878,9 +1994,13 @@ function approveMember(id) {
 
 // Reject pending member
 function rejectMember(id) {
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+        alert("শুধুমাত্র এডমিন আবেদন বাতিল করতে পারবেন!");
+        return;
+    }
     if (confirm("আপনি কি নিশ্চিতভাবে এই আবেদনটি বাতিল ও মুছে ফেলতে চান?")) {
         state.members = state.members.filter(m => m.id !== id);
-        saveState();
+        saveState({ allowDeletion: true });
         refreshAppUI();
         alert("আবেদনটি সফলভাবে বাতিল করা হয়েছে।");
     }
@@ -3909,17 +4029,16 @@ function cancelCommitteeEdit() {
     document.getElementById('commCancelBtn').style.display = 'none';
 }
 
-// Delete Committee Member (Admin & Secretary Only)
+// Delete Committee Member (Admin Only)
 function deleteCommitteeMember(id) {
-    const role = state.currentUser.role;
-    if (role !== 'admin' && role !== 'secretary' && role !== 'cashier') {
-        alert("শুধুমাত্র এডমিন, সম্পাদক ও ক্যাশিয়ার পরিচালনা কমিটি থেকে বাদ দিতে পারবেন!");
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+        alert("শুধুমাত্র এডমিনের অনুমতিতে পরিচালনা কমিটি থেকে সদস্য বাদ দেওয়া যাবে!");
         return;
     }
     if (!confirm("আপনি কি নিশ্চিতভাবে এই সদস্যকে পরিচালনা কমিটি থেকে বাদ দিতে চান?")) return;
     
     state.committee = state.committee.filter(m => m.id.toString() !== id.toString());
-    saveState();
+    saveState({ allowDeletion: true });
     
     renderAdminCommitteeEditor();
     renderCommitteeDashboard();
@@ -4413,7 +4532,7 @@ window.restoreGlobalRecycleBin = function(index) {
             state.committee = JSON.parse(JSON.stringify(snapshot.committee));
         }
 
-        saveState();
+        saveState({ allowDeletion: true });
         refreshAppUI();
         if (typeof renderGlobalRecycleBin === 'function') renderGlobalRecycleBin();
         alert("সফলভাবে ডাটাবেসটি রিস্টোর করা হয়েছে!");
