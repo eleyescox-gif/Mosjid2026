@@ -925,11 +925,45 @@ function highlightSidebarForSettingsTab(tab) {
     }
 }
 
+const SECTION_META = {
+    'institution-settings': { icon: 'fa-solid fa-sliders', title: 'প্রতিষ্ঠানের সেটিংস', subtitle: 'মসজিদের নাম, ঠিকানা, লোগো, প্রারম্ভিক তহবিল, চাঁদার হার ও পরিচালনা কমিটি' },
+    'bank-transfer': { icon: 'fa-solid fa-right-left', title: 'ব্যাংক জমা ও উত্তোলন', subtitle: 'ক্যাশ ও ব্যাংক তহবিলের মধ্যে স্বচ্ছ অর্থ স্থানান্তর ও সাম্প্রতিক লেনদেন ইতিহাস' },
+    'khata-reports': { icon: 'fa-solid fa-book-open', title: 'আদায় খাতা ও এক্সপোর্ট', subtitle: 'সদস্যদের বাৎসরিক A4 আদায় খাতা প্রিন্ট, একক বিবরণী, বাল্ক ইনপুট ও Excel এক্সপোর্ট' },
+    'sms-center': { icon: 'fa-solid fa-comment-sms', title: 'এসএমএস ও নোটিশ', subtitle: 'Bulk SMS Dhaka গেটওয়ে কনফিগারেশন, IP হোয়াইটলিস্ট ও বার্তা টেমপ্লেট' },
+    'backup-security': { icon: 'fa-solid fa-shield-halved', title: 'ব্যাকআপ ও নিরাপত্তা', subtitle: 'JSON ব্যাকআপ/রিস্টোর, পাসওয়ার্ড ও রিকভারি মোবাইল এবং ৩০ দিনের রিসাইকেল বিন' },
+    'all': { icon: 'fa-solid fa-table-cells-large', title: 'সকল সেটিংস মডিউল', subtitle: 'প্রতিষ্ঠানের সকল প্রশাসন ও নিয়ন্ত্রণ প্যানেল এক নজরে' }
+};
+
+function updateDesktopSectionHeader(tabKey) {
+    const meta = SECTION_META[tabKey] || SECTION_META['institution-settings'];
+    const iconEl = document.getElementById('dshIcon');
+    const titleEl = document.getElementById('dshTitle');
+    const subEl = document.getElementById('dshSubtitle');
+    if (iconEl) iconEl.innerHTML = '<i class="' + meta.icon + '"></i>';
+    if (titleEl) titleEl.innerText = meta.title;
+    if (subEl) subEl.innerText = meta.subtitle;
+}
+
 function openSettingsSection(sectionKey) {
     currentAdminSettingsTab = sectionKey || 'institution-settings';
     switchView('profile');
     switchAdminSettingsTab(currentAdminSettingsTab);
     highlightSidebarForSettingsTab(currentAdminSettingsTab);
+    // Keep every independent module live-synced with latest cloud/local state
+    if (currentAdminSettingsTab === 'bank-transfer') {
+        if (typeof calculateFundBalances === 'function') calculateFundBalances();
+        if (typeof renderBankTransferHistory === 'function') renderBankTransferHistory();
+    } else if (currentAdminSettingsTab === 'institution-settings') {
+        if (typeof populateSettingsInputs === 'function') populateSettingsInputs();
+        if (typeof renderAdminCommitteeEditor === 'function' && state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'secretary')) {
+            renderAdminCommitteeEditor();
+        }
+    } else if (currentAdminSettingsTab === 'sms-center') {
+        if (typeof populateSmsGatewayInputs === 'function') populateSmsGatewayInputs();
+    } else if (currentAdminSettingsTab === 'backup-security') {
+        if (typeof renderRecycleBin === 'function') renderRecycleBin();
+        if (typeof renderGlobalRecycleBin === 'function') renderGlobalRecycleBin();
+    }
 }
 window.openSettingsSection = openSettingsSection;
 
@@ -968,6 +1002,7 @@ function switchAdminSettingsTab(tab) {
     if (currentAdminSettingsTab === 'bank-transfer' || currentAdminSettingsTab === 'all' || !isAdmin) {
         renderBankTransferHistory();
     }
+    updateDesktopSectionHeader(currentAdminSettingsTab);
     highlightSidebarForSettingsTab(currentAdminSettingsTab);
 }
 window.switchAdminSettingsTab = switchAdminSettingsTab;
@@ -1710,6 +1745,10 @@ function updateDashboardStats() {
     if (tMemEl) tMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
     if (tTxEl) tTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
     if (tPenEl) tPenEl.innerText = englishToBanglaNum((pendingMems + pendingTxs).toString());
+    const dMemEl = document.getElementById('dshStatMembers');
+    const dTxEl = document.getElementById('dshStatTxs');
+    if (dMemEl) dMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
+    if (dTxEl) dTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
     updateIncExpRatioBars(totalInc, totalExp);
     renderBankTransferHistory();
 }

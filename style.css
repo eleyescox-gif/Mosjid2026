@@ -3202,3 +3202,132 @@ textarea:focus-visible {
         margin-left: 264px !important;
     }
 }
+
+
+/* =====================================================================
+   v12: REMOVE DUPLICATE PC TAB BAR + CONTEXTUAL SECTION HEADER
+   ===================================================================== */
+.desktop-section-header {
+    display: none;
+}
+
+.header-actions {
+    flex-shrink: 0;
+}
+
+@media (min-width: 900px) {
+    /* Left sidebar already navigates directly — hide duplicate mid-page tab bar on PC! */
+    #adminSettingsTabs,
+    .admin-settings-tabs {
+        display: none !important;
+    }
+
+    /* Guarantee top header never clips right-side date pill or logout button */
+    .app-header {
+        box-sizing: border-box !important;
+        width: auto !important;
+    }
+
+    /* Sleek contextual section header for every standalone sidebar module */
+    .desktop-section-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: #ffffff;
+        border: 1px solid #d8e2dc;
+        border-radius: 16px;
+        padding: 16px 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(11, 69, 40, 0.045);
+    }
+
+    .dsh-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .dsh-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #e8f5e9 0%, #dcfce7 100%);
+        border: 1px solid #bbf7d0;
+        color: #0b4528;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .dsh-left h2 {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0b4528;
+        line-height: 1.25;
+        margin: 0;
+    }
+
+    .dsh-left p {
+        font-size: 12.5px;
+        color: #526071;
+        margin: 2px 0 0 0;
+    }
+
+    .dsh-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+    }
+
+    .dsh-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #f1f5f3;
+        border: 1px solid #d5e0da;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dsh-pill i {
+        color: #0f5132;
+        font-size: 11px;
+    }
+
+    .dsh-pill strong {
+        color: #0b4528;
+        font-weight: 800;
+    }
+
+    .dsh-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #0b4528;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .dsh-back-btn:hover {
+        background: #ecfdf3;
+        border-color: #86efac;
+    }
+}

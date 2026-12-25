@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.4">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.5">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -570,6 +570,24 @@
                 </div>
 
                 <!-- Categorized Admin Panel Navigation Tabs -->
+                <!-- Contextual Section Title Bar (PC >= 900px: replaces redundant tab bar since left sidebar handles navigation!) -->
+                <div id="desktopSectionHeader" class="desktop-section-header">
+                    <div class="dsh-left">
+                        <div class="dsh-icon" id="dshIcon"><i class="fa-solid fa-sliders"></i></div>
+                        <div>
+                            <h2 id="dshTitle">প্রতিষ্ঠানের সেটিংস</h2>
+                            <p id="dshSubtitle">মসজিদের নাম, ঠিকানা, লোগো, প্রারম্ভিক তহবিল ও পরিচালনা কমিটি</p>
+                        </div>
+                    </div>
+                    <div class="dsh-right">
+                        <span class="dsh-pill"><i class="fa-solid fa-users"></i> <strong id="dshStatMembers">০</strong> সদস্য</span>
+                        <span class="dsh-pill"><i class="fa-solid fa-receipt"></i> <strong id="dshStatTxs">০</strong> লেনদেন</span>
+                        <button type="button" class="dsh-back-btn" onclick="switchView('dashboard')">
+                            <i class="fa-solid fa-house"></i> ড্যাশবোর্ড
+                        </button>
+                    </div>
+                </div>
+
                 <div id="adminSettingsTabs" class="admin-settings-tabs" style="display: none;">
                     <div class="admin-tabs-group">
                         <button type="button" class="admin-tab-btn active" data-tab="institution-settings" onclick="switchAdminSettingsTab('institution-settings')">
@@ -2052,7 +2070,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.4"></script>
+    <script src="app.js?v=2026.12.26.5"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {
