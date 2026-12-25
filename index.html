@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.3">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.4">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -130,7 +130,7 @@
                         <button type="button" id="qaAddMemberBtn" class="qa-btn" onclick="openModal('add-member-modal')">
                             <i class="fa-solid fa-user-plus"></i> সদস্য যোগ
                         </button>
-                        <button type="button" id="qaKhataBtn" class="qa-btn" onclick="switchView('profile'); if(typeof switchAdminSettingsTab==='function') switchAdminSettingsTab('khata-reports');">
+                        <button type="button" id="qaKhataBtn" class="qa-btn" onclick="openSettingsSection('khata-reports')">
                             <i class="fa-solid fa-book-open"></i> আদায় খাতা
                         </button>
                         <button type="button" class="qa-btn" onclick="switchView('reports')">
@@ -195,6 +195,38 @@
                                 <p><span id="dashTotalMembers">০</span> জন</p>
                                 <span class="kpi-meta kpi-due-pill">মোট বকেয়া: <strong id="dashTotalDueSummary">৳ ০.০০</strong></span>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PC Visual Analytics Ratio Bars (CSS-only, zero extra libraries) -->
+                <div class="dashboard-analytics-row">
+                    <div class="analytics-card">
+                        <div class="analytics-card-head">
+                            <span><i class="fa-solid fa-chart-column"></i> চলতি মাসের আয় বনাম ব্যয় অনুপাত</span>
+                            <span id="analyticsIncExpLabel" class="analytics-pill">আয় ০% • ব্যয় ০%</span>
+                        </div>
+                        <div class="ratio-bar-track">
+                            <div id="analyticsIncBar" class="ratio-bar-fill inc-fill" style="width: 50%;"></div>
+                            <div id="analyticsExpBar" class="ratio-bar-fill exp-fill" style="width: 50%;"></div>
+                        </div>
+                        <div class="analytics-legend">
+                            <span><i class="dot dot-inc"></i> আয়: <strong id="analyticsIncAmt">৳ ০.০০</strong></span>
+                            <span><i class="dot dot-exp"></i> ব্যয়: <strong id="analyticsExpAmt">৳ ০.০০</strong></span>
+                        </div>
+                    </div>
+                    <div class="analytics-card">
+                        <div class="analytics-card-head">
+                            <span><i class="fa-solid fa-vault"></i> তহবিল বণ্টন (নগদ বনাম ব্যাংক)</span>
+                            <span id="analyticsCashBankLabel" class="analytics-pill">নগদ ০% • ব্যাংক ০%</span>
+                        </div>
+                        <div class="ratio-bar-track">
+                            <div id="analyticsCashBar" class="ratio-bar-fill cash-fill" style="width: 50%;"></div>
+                            <div id="analyticsBankBar" class="ratio-bar-fill bank-fill" style="width: 50%;"></div>
+                        </div>
+                        <div class="analytics-legend">
+                            <span><i class="dot dot-cash"></i> হাতে নগদ: <strong id="analyticsCashAmt">৳ ০.০০</strong></span>
+                            <span><i class="dot dot-bank"></i> ব্যাংক: <strong id="analyticsBankAmt">৳ ০.০০</strong></span>
                         </div>
                     </div>
                 </div>
@@ -540,14 +572,17 @@
                 <!-- Categorized Admin Panel Navigation Tabs -->
                 <div id="adminSettingsTabs" class="admin-settings-tabs" style="display: none;">
                     <div class="admin-tabs-group">
-                        <button type="button" class="admin-tab-btn active" data-tab="bank-settings" onclick="switchAdminSettingsTab('bank-settings')">
-                            <i class="fa-solid fa-building-columns"></i> ব্যাংক ও সেটিংস
+                        <button type="button" class="admin-tab-btn active" data-tab="institution-settings" onclick="switchAdminSettingsTab('institution-settings')">
+                            <i class="fa-solid fa-sliders"></i> প্রতিষ্ঠানের সেটিংস
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="bank-transfer" onclick="switchAdminSettingsTab('bank-transfer')">
+                            <i class="fa-solid fa-building-columns"></i> ব্যাংক জমা/উত্তোলন
                         </button>
                         <button type="button" class="admin-tab-btn" data-tab="khata-reports" onclick="switchAdminSettingsTab('khata-reports')">
-                            <i class="fa-solid fa-book-open"></i> খাতা ও রিপোর্ট
+                            <i class="fa-solid fa-book-open"></i> খাতা ও এক্সপোর্ট
                         </button>
-                        <button type="button" class="admin-tab-btn" data-tab="sms-committee" onclick="switchAdminSettingsTab('sms-committee')">
-                            <i class="fa-solid fa-comment-sms"></i> এসএমএস ও কমিটি
+                        <button type="button" class="admin-tab-btn" data-tab="sms-center" onclick="switchAdminSettingsTab('sms-center')">
+                            <i class="fa-solid fa-comment-sms"></i> এসএমএস ও নোটিশ
                         </button>
                         <button type="button" class="admin-tab-btn" data-tab="backup-security" onclick="switchAdminSettingsTab('backup-security')">
                             <i class="fa-solid fa-shield-halved"></i> ব্যাকআপ ও নিরাপত্তা
@@ -567,7 +602,7 @@
 
                 <!-- ADMIN ONLY: Institution Settings Section -->
                 <!-- SETTINGS: Dedicated Cashier Bank Withdrawal & Deposit Feature -->
-                <div id="cashierBankTransferSection" data-admin-tab="bank-settings" class="chart-card" style="display: none; border: 1.5px solid #0288d1; background: #f0f9ff; margin-bottom: 20px; border-radius: 12px; padding: 15px;">
+                <div id="cashierBankTransferSection" data-admin-tab="bank-transfer" class="chart-card" style="display: none; border: 1.5px solid #0288d1; background: #f0f9ff; margin-bottom: 20px; border-radius: 12px; padding: 15px;">
                     <div class="chart-title" style="margin-bottom: 12px; font-size: 14px; font-weight: 700; color: #0277bd; display: flex; justify-content: space-between; align-items: center;">
                         <span><i class="fa-solid fa-arrow-right-arrow-left"></i> ব্যাংক জমা ও উত্তোলন (ক্যাশ ⇄ ব্যাংক)</span>
                         <span style="font-size: 11px; background: #e1f5fe; color: #01579b; padding: 3px 8px; border-radius: 12px; font-weight: 600;">ক্যাশিয়ার সেকশন</span>
@@ -625,7 +660,18 @@
                     </form>
                 </div>
 
-                <div id="mosqueSettingsSection" data-admin-tab="bank-settings" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <!-- Live Bank Transfer History Card (side-by-side with Bank Transfer form on PC) -->
+                <div id="bankTransferHistoryCard" data-admin-tab="bank-transfer" class="chart-card" style="display: none; margin-bottom: 20px;">
+                    <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                        <span><i class="fa-solid fa-clock-rotate-left" style="color: #0288d1; margin-right: 6px;"></i>সাম্প্রতিক ব্যাংক জমা ও উত্তোলন</span>
+                        <span id="btHistoryCount" style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 3px 9px; border-radius: 999px; font-weight: 700;">০ টি</span>
+                    </div>
+                    <div id="bankTransferHistoryList" class="bt-history-list">
+                        <div style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 12.5px;">কোনো ব্যাংক ট্রান্সফার রেকর্ড পাওয়া যায়নি।</div>
+                    </div>
+                </div>
+
+                <div id="mosqueSettingsSection" data-admin-tab="institution-settings" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span>প্রতিষ্ঠানের সেটিংস (এডমিন প্যানেল)</span>
                         <i class="fa-solid fa-sliders" style="color: var(--secondary-color);"></i>
@@ -849,7 +895,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Bulk SMS Dhaka Gateway Configuration & Dues Dispatcher -->
-                <div id="adminSmsGatewaySection" data-admin-tab="sms-committee" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
+                <div id="adminSmsGatewaySection" data-admin-tab="sms-center" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #01579b; font-weight: 700;">
                             <i class="fa-solid fa-comment-sms" style="color: #0288d1; margin-right: 6px;"></i>এসএমএস গেটওয়ে কনফিগারেশন (Bulk SMS Dhaka)
@@ -871,7 +917,7 @@
                             <div style="margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <span style="color: #333; font-weight: 600;">আপনার বর্তমান আইপি:</span>
                                 <code id="detectedUserIpText" style="background: #fff; padding: 2px 8px; border-radius: 4px; border: 1px solid #ffcc80; font-weight: bold; color: #d84315;">লোড হচ্ছে...</code>
-                                <button type="button" class="btn btn-secondary" onclick="copyDetectedIp()" style="height: 24px; padding: 0 8px; font-size: 10.5px; font-weight: 700; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+                                <button type="button" class="btn btn-secondary" onclick="copyDetectedIp()" style="width: auto; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 26px; padding: 0 10px; font-size: 11px; font-weight: 700; background: #f59e0b; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
                                     <i class="fa-solid fa-copy"></i> কপি আইপি
                                 </button>
                             </div>
@@ -966,7 +1012,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Committee Management Section -->
-                <div id="adminCommitteeSection" data-admin-tab="sms-committee" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminCommitteeSection" data-admin-tab="institution-settings" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>পরিচালনা কমিটি গঠন (এডমিন প্যানেল)</span>
                         <i class="fa-solid fa-user-plus" style="color: var(--secondary-color);"></i>
@@ -1075,7 +1121,7 @@
                     </form>
                 </div>
 
-                <div id="monthlyFeeInfoCard" data-admin-tab="bank-settings" class="chart-card" style="margin-bottom: 20px;">
+                <div id="monthlyFeeInfoCard" data-admin-tab="institution-settings" class="chart-card" style="margin-bottom: 20px;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span>মাসিক চাঁদার হার</span>
                         <i class="fa-solid fa-coins" style="color: var(--primary-color);"></i>
@@ -1134,14 +1180,16 @@
         </main>
 
         <!-- Bottom Navigation Bar (Simple & Modern) -->
-        <nav class="bottom-nav">
+        <nav class="bottom-nav" aria-label="প্রধান নেভিগেশন">
             <div class="sidebar-brand" onclick="switchView('dashboard')">
                 <div class="sidebar-brand-icon"><i class="fa-solid fa-mosque"></i></div>
                 <div class="sidebar-brand-text">
                     <strong>মসজিদ হিসাব</strong>
-                    <span>ওয়েব ড্যাশবোর্ড</span>
+                    <span>এক্সিকিউটিভ ড্যাশবোর্ড</span>
                 </div>
             </div>
+
+            <div class="sidebar-section-label">মূল মেনু</div>
             <div class="nav-item active" onclick="switchView('dashboard')" id="nav-dashboard">
                 <i class="fa-solid fa-house"></i>
                 <span>হোম</span>
@@ -1150,23 +1198,55 @@
                 <i class="fa-solid fa-users"></i>
                 <span>সদস্যগণ</span>
             </div>
+            <div class="nav-item" onclick="switchView('committee')" id="nav-committee">
+                <i class="fa-solid fa-people-group"></i>
+                <span>কমিটি</span>
+            </div>
+
+            <div class="sidebar-section-label" id="sidebarSecFinance">আর্থিক কার্যক্রম</div>
             <div class="nav-item fab-item" onclick="switchView('add-transaction')" id="nav-add-transaction">
                 <div class="fab-btn">
                     <i class="fa-solid fa-plus"></i>
                 </div>
                 <span class="desktop-only-label">লেনদেন এন্ট্রি</span>
             </div>
-            <div class="nav-item" onclick="switchView('committee')" id="nav-committee">
-                <i class="fa-solid fa-people-group"></i>
-                <span>কমিটি</span>
+            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('bank-transfer')" id="nav-bank-transfer">
+                <i class="fa-solid fa-right-left"></i>
+                <span>ব্যাংক জমা ও উত্তোলন</span>
             </div>
             <div class="nav-item" onclick="switchView('reports')" id="nav-reports">
                 <i class="fa-solid fa-file-invoice-dollar"></i>
                 <span>বিবরণী</span>
             </div>
-            <div class="nav-item" onclick="switchView('profile')" id="nav-profile">
+
+            <div class="sidebar-section-label" id="sidebarSecOps">খাতা ও যোগাযোগ</div>
+            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('khata-reports')" id="nav-khata-export">
+                <i class="fa-solid fa-book-open"></i>
+                <span>আদায় খাতা ও এক্সপোর্ট</span>
+            </div>
+            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('sms-center')" id="nav-sms-center">
+                <i class="fa-solid fa-comment-sms"></i>
+                <span>এসএমএস ও নোটিশ</span>
+            </div>
+
+            <div class="sidebar-section-label" id="sidebarSecAdmin">সিস্টেম ও প্রশাসন</div>
+            <div class="nav-item" onclick="openSettingsSection('institution-settings')" id="nav-profile">
                 <i class="fa-solid fa-gears"></i>
                 <span>সেটিংস</span>
+            </div>
+            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('backup-security')" id="nav-backup-security">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>ব্যাকআপ ও নিরাপত্তা</span>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="sf-role-info">
+                    <span class="sf-dot"></span>
+                    <span id="sidebarRoleLabel">এডমিন প্যানেল</span>
+                </div>
+                <button type="button" class="sf-logout-btn" onclick="handleLogout()" title="লগআউট">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </button>
             </div>
         </nav>
     </div>
@@ -1972,7 +2052,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.3"></script>
+    <script src="app.js?v=2026.12.26.4"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {

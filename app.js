@@ -737,6 +737,8 @@ function applyRolePermissions() {
     
     document.getElementById('roleBadge').innerText = state.currentUser.name;
     document.getElementById('profileRoleName').innerText = state.currentUser.name;
+    const sidebarRoleLabel = document.getElementById('sidebarRoleLabel');
+    if (sidebarRoleLabel) sidebarRoleLabel.innerText = state.currentUser.name;
 
     const navTx = document.getElementById('nav-add-transaction');
     const navReports = document.getElementById('nav-reports');
@@ -758,6 +760,7 @@ function applyRolePermissions() {
     const exportSec = document.getElementById('adminExportSection');
     const smsGatewaySec = document.getElementById('adminSmsGatewaySection');
     const cashierBankTransferSec = document.getElementById('cashierBankTransferSection');
+    const bankTransferHistoryCard = document.getElementById('bankTransferHistoryCard');
     
     // Default states (Closed/Hidden for general safety)
     navTx.style.display = 'none';
@@ -772,6 +775,7 @@ function applyRolePermissions() {
     settingsSec.style.display = 'none';
     commSection.style.display = 'none';
     if (cashierBankTransferSec) cashierBankTransferSec.style.display = 'none';
+    if (bankTransferHistoryCard) bankTransferHistoryCard.style.display = 'none';
         if (binSection) binSection.style.display = 'none';
     if (globalBinSec) globalBinSec.style.display = 'none';
     if (jsonBackupSec) jsonBackupSec.style.display = 'none';
@@ -795,7 +799,8 @@ function applyRolePermissions() {
     if (role === 'admin') {
         navTx.style.display = 'flex';
         if (cashierBankTransferSec) cashierBankTransferSec.style.display = 'block';
-                pendingSec.style.display = 'block';
+        if (bankTransferHistoryCard) bankTransferHistoryCard.style.display = 'block';
+        pendingSec.style.display = 'block';
         changePassSec.style.display = 'block';
         systemControls.style.display = 'block';
         settingsSec.style.display = 'block';
@@ -834,6 +839,7 @@ function applyRolePermissions() {
     else if (role === 'cashier') {
         navTx.style.display = 'flex'; // Cashier can see FAB to post money
         if (cashierBankTransferSec) cashierBankTransferSec.style.display = 'block'; // Cashier sees bank transfer section
+        if (bankTransferHistoryCard) bankTransferHistoryCard.style.display = 'block';
         addMemberBtn.style.display = 'none';
         changePassSec.style.display = 'none';
         systemControls.style.display = 'none';
@@ -869,21 +875,66 @@ function applyRolePermissions() {
         });
     }
 
+    // Sync PC-only ERP sidebar navigation links & section labels strictly by role
+    const navBankTransfer = document.getElementById('nav-bank-transfer');
+    const navKhataExport = document.getElementById('nav-khata-export');
+    const navSmsCenter = document.getElementById('nav-sms-center');
+    const navBackupSecurity = document.getElementById('nav-backup-security');
+    const secOps = document.getElementById('sidebarSecOps');
+    const secAdmin = document.getElementById('sidebarSecAdmin');
+
+    if (navBankTransfer) navBankTransfer.style.display = (role === 'admin' || role === 'cashier') ? '' : 'none';
+    if (navKhataExport) navKhataExport.style.display = (role === 'admin') ? '' : 'none';
+    if (navSmsCenter) navSmsCenter.style.display = (role === 'admin') ? '' : 'none';
+    if (navBackupSecurity) navBackupSecurity.style.display = (role === 'admin') ? '' : 'none';
+    if (secOps) secOps.style.display = (role === 'admin') ? '' : 'none';
+    if (secAdmin) secAdmin.style.display = (role === 'member') ? 'none' : '';
+
     const adminTabs = document.getElementById('adminSettingsTabs');
     if (adminTabs) {
         if (role === 'admin') {
             adminTabs.style.display = 'flex';
-            switchAdminSettingsTab(currentAdminSettingsTab || 'bank-settings');
+            switchAdminSettingsTab(currentAdminSettingsTab || 'institution-settings');
         } else {
             adminTabs.style.display = 'none';
         }
     }
 }
 
-// Categorized Admin Panel / Settings Tabs Controller
-let currentAdminSettingsTab = 'bank-settings';
+// Categorized Admin Panel / Settings Section Controller
+let currentAdminSettingsTab = 'institution-settings';
+
+function highlightSidebarForSettingsTab(tab) {
+    if (state.currentView !== 'profile') return;
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    const map = {
+        'bank-transfer': 'nav-bank-transfer',
+        'khata-reports': 'nav-khata-export',
+        'sms-center': 'nav-sms-center',
+        'backup-security': 'nav-backup-security',
+        'institution-settings': 'nav-profile',
+        'all': 'nav-profile'
+    };
+    const targetId = map[tab] || 'nav-profile';
+    const el = document.getElementById(targetId);
+    if (el && window.getComputedStyle(el).display !== 'none') {
+        el.classList.add('active');
+    } else {
+        const fallback = document.getElementById('nav-profile');
+        if (fallback) fallback.classList.add('active');
+    }
+}
+
+function openSettingsSection(sectionKey) {
+    currentAdminSettingsTab = sectionKey || 'institution-settings';
+    switchView('profile');
+    switchAdminSettingsTab(currentAdminSettingsTab);
+    highlightSidebarForSettingsTab(currentAdminSettingsTab);
+}
+window.openSettingsSection = openSettingsSection;
+
 function switchAdminSettingsTab(tab) {
-    currentAdminSettingsTab = tab || 'bank-settings';
+    currentAdminSettingsTab = tab || 'institution-settings';
     const tabsBar = document.getElementById('adminSettingsTabs');
     if (tabsBar) {
         tabsBar.querySelectorAll('.admin-tab-btn').forEach(btn => {
@@ -894,16 +945,17 @@ function switchAdminSettingsTab(tab) {
     const grid = document.getElementById('adminCardsGrid');
     if (!grid) return;
     grid.classList.toggle('masonry-all', currentAdminSettingsTab === 'all');
+    grid.classList.toggle('single-focus', currentAdminSettingsTab === 'sms-center');
 
     const isAdmin = state.currentUser && state.currentUser.role === 'admin';
     grid.querySelectorAll('[data-admin-tab]').forEach(card => {
         const allowed = card.dataset.roleAllowed === '1';
-        if (!isAdmin) {
-            card.style.display = allowed ? 'block' : 'none';
-            return;
-        }
         if (!allowed) {
             card.style.display = 'none';
+            return;
+        }
+        if (!isAdmin) {
+            card.style.display = 'block';
             return;
         }
         if (currentAdminSettingsTab === 'all' || card.dataset.adminTab === currentAdminSettingsTab) {
@@ -912,8 +964,55 @@ function switchAdminSettingsTab(tab) {
             card.style.display = 'none';
         }
     });
+
+    if (currentAdminSettingsTab === 'bank-transfer' || currentAdminSettingsTab === 'all' || !isAdmin) {
+        renderBankTransferHistory();
+    }
+    highlightSidebarForSettingsTab(currentAdminSettingsTab);
 }
 window.switchAdminSettingsTab = switchAdminSettingsTab;
+
+// Render live Bank Transfer History (read-only view of TRANSFER transactions)
+function renderBankTransferHistory() {
+    const listEl = document.getElementById('bankTransferHistoryList');
+    const countEl = document.getElementById('btHistoryCount');
+    if (!listEl) return;
+
+    const transfers = (state.transactions || [])
+        .filter(t => t && t.transaction_type === 'TRANSFER')
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+    if (countEl) {
+        countEl.innerText = englishToBanglaNum(transfers.length.toString()) + ' টি';
+    }
+
+    if (transfers.length === 0) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 24px 12px; font-size: 12.5px;"><i class="fa-solid fa-building-columns" style="font-size: 22px; opacity: 0.4; display: block; margin-bottom: 6px;"></i>এখনো কোনো ব্যাংক জমা বা উত্তোলনের লেনদেন নেই।</div>';
+        return;
+    }
+
+    listEl.innerHTML = transfers.slice(0, 12).map(tx => {
+        const isDeposit = String(tx.payment_mode || '').toUpperCase() === 'CASH_TO_BANK';
+        const badgeCls = isDeposit ? 'bt-badge-deposit' : 'bt-badge-withdraw';
+        const badgeTxt = isDeposit ? 'ব্যাংকে জমা' : 'ব্যাংক উত্তোলন';
+        const iconCls = isDeposit ? 'fa-building-columns' : 'fa-money-bill-wave';
+        const desc = tx.description || badgeTxt;
+        const amt = formatCurrency(parseFloat(tx.amount || 0));
+        return `
+            <div class="bt-history-item">
+                <div class="bt-hi-left">
+                    <span class="bt-hi-icon ${badgeCls}"><i class="fa-solid ${iconCls}"></i></span>
+                    <div class="bt-hi-text">
+                        <strong>${desc}</strong>
+                        <small>${formatDate(tx.date)} • ${badgeTxt}</small>
+                    </div>
+                </div>
+                <div class="bt-hi-amt ${badgeCls}">৳ ${amt}</div>
+            </div>
+        `;
+    }).join('');
+}
+window.renderBankTransferHistory = renderBankTransferHistory;
 
 // Handle Institution Settings Form Submission
 function handleSettingsSubmit(e) {
@@ -1537,6 +1636,7 @@ function calculateFundBalances() {
     const dashLiveBankEl = document.getElementById('dashLiveBank');
     if (dashLiveCashEl) dashLiveCashEl.innerText = '৳ ' + formatCurrency(totalCash);
     if (dashLiveBankEl) dashLiveBankEl.innerText = '৳ ' + formatCurrency(totalBank);
+    updateCashBankRatioBars(totalCash, totalBank);
 }
 
 // Update Dashboard summary stats
@@ -1610,6 +1710,47 @@ function updateDashboardStats() {
     if (tMemEl) tMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
     if (tTxEl) tTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
     if (tPenEl) tPenEl.innerText = englishToBanglaNum((pendingMems + pendingTxs).toString());
+    updateIncExpRatioBars(totalInc, totalExp);
+    renderBankTransferHistory();
+}
+
+// Update Dashboard Analytics Ratio Bars (CSS-only visual summaries)
+function updateIncExpRatioBars(inc, exp) {
+    const safeInc = Math.max(0, parseFloat(inc || 0));
+    const safeExp = Math.max(0, parseFloat(exp || 0));
+    const total = safeInc + safeExp;
+    const incPct = total > 0 ? Math.round((safeInc / total) * 100) : 0;
+    const expPct = total > 0 ? (100 - incPct) : 0;
+
+    const barI = document.getElementById('analyticsIncBar');
+    const barE = document.getElementById('analyticsExpBar');
+    const lbl = document.getElementById('analyticsIncExpLabel');
+    const amtI = document.getElementById('analyticsIncAmt');
+    const amtE = document.getElementById('analyticsExpAmt');
+    if (barI) barI.style.width = (total > 0 ? incPct : 50) + '%';
+    if (barE) barE.style.width = (total > 0 ? expPct : 50) + '%';
+    if (lbl) lbl.innerText = 'আয় ' + englishToBanglaNum(incPct.toString()) + '% • ব্যয় ' + englishToBanglaNum(expPct.toString()) + '%';
+    if (amtI) amtI.innerText = '৳ ' + formatCurrency(safeInc);
+    if (amtE) amtE.innerText = '৳ ' + formatCurrency(safeExp);
+}
+
+function updateCashBankRatioBars(cash, bank) {
+    const safeCash = Math.max(0, parseFloat(cash || 0));
+    const safeBank = Math.max(0, parseFloat(bank || 0));
+    const total = safeCash + safeBank;
+    const cashPct = total > 0 ? Math.round((safeCash / total) * 100) : 0;
+    const bankPct = total > 0 ? (100 - cashPct) : 0;
+
+    const barC = document.getElementById('analyticsCashBar');
+    const barB = document.getElementById('analyticsBankBar');
+    const lbl = document.getElementById('analyticsCashBankLabel');
+    const amtC = document.getElementById('analyticsCashAmt');
+    const amtB = document.getElementById('analyticsBankAmt');
+    if (barC) barC.style.width = (total > 0 ? cashPct : 50) + '%';
+    if (barB) barB.style.width = (total > 0 ? bankPct : 50) + '%';
+    if (lbl) lbl.innerText = 'নগদ ' + englishToBanglaNum(cashPct.toString()) + '% • ব্যাংক ' + englishToBanglaNum(bankPct.toString()) + '%';
+    if (amtC) amtC.innerText = (cash < 0 ? '-৳ ' : '৳ ') + formatCurrency(Math.abs(parseFloat(cash || 0)));
+    if (amtB) amtB.innerText = '৳ ' + formatCurrency(parseFloat(bank || 0));
 }
 
 // Switch Views
@@ -1661,7 +1802,7 @@ function switchView(viewId) {
     } else if (viewId === 'profile') {
         populateSettingsInputs();
         if (state.currentUser && state.currentUser.role === 'admin' && typeof switchAdminSettingsTab === 'function') {
-            switchAdminSettingsTab(currentAdminSettingsTab || 'bank-settings');
+            switchAdminSettingsTab(currentAdminSettingsTab || 'institution-settings');
         }
     }
 
