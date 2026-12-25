@@ -89,78 +89,405 @@ body {
     }
 }
 
-/* Desktop mouse preview frame ONLY (never shown on Google Pixel, Android, iPhone or tablets) */
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-    body {
-        background: radial-gradient(circle at 50% 50%, #f8fafc 0%, #e2e8f0 100%) !important;
-        padding: 18px 0 !important;
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        min-height: 100vh !important;
-        overflow-y: auto !important;
+/* Hide desktop-only sidebar brand & labels on mobile */
+.sidebar-brand,
+.desktop-only-label {
+    display: none;
+}
+
+/* Desktop Web Dashboard Layout (PC / Laptop >= 900px) — replaces fake phone bezel completely */
+@media (min-width: 900px) {
+    html, body {
+        background-color: #eef2f1 !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        display: block !important;
     }
-    
+
     .phone-frame {
-        width: 420px;
-        height: min(860px, calc(100vh - 36px));
-        background-color: #1e252b;
-        border-radius: 46px;
-        box-shadow: 
-            0 25px 60px -15px rgba(0, 0, 0, 0.4),
-            0 15px 30px -10px rgba(0, 0, 0, 0.25),
-            inset 0 3px 5px rgba(255, 255, 255, 0.15),
-            inset 0 -3px 5px rgba(0, 0, 0, 0.5);
-        padding: 12px;
-        position: relative;
-        overflow: hidden;
-        margin: auto;
+        width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-width: none !important;
+        background: transparent !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
     }
-    
-    /* Device top camera pill (desktop preview only) */
+
     .phone-frame::after {
-        content: '';
-        position: absolute;
-        top: 19px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 96px;
-        height: 20px;
-        background-color: #0b0e11;
-        border-radius: 20px;
-        z-index: 1000000;
-        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.1);
+        display: none !important;
+        content: none !important;
     }
 
     .app-container {
         width: 100% !important;
         max-width: 100% !important;
-        height: 100% !important;
-        border-radius: 34px !important;
-        border: none !important;
-        margin: 0 !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
         box-shadow: none !important;
+        background-color: #f1f5f3 !important;
+        margin: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
     }
 
+    /* Left Fixed Sidebar (transformed seamlessly from .bottom-nav) */
     .bottom-nav {
-        position: absolute !important;
-        left: 0 !important;
-        right: 0 !important;
-        transform: none !important;
-        max-width: 100% !important;
-        border-bottom-left-radius: 34px !important;
-        border-bottom-right-radius: 34px !important;
-    }
-    
-    /* Force overlays to constrain inside the phone screen boundary */
-    .login-overlay, .modal-overlay {
-        position: absolute !important;
-        width: 100% !important;
-        height: 100% !important;
+        position: fixed !important;
         top: 0 !important;
         left: 0 !important;
-        border-radius: 34px !important;
+        bottom: 0 !important;
+        right: auto !important;
+        transform: none !important;
+        width: 248px !important;
+        max-width: 248px !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+        border-top: none !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        background: linear-gradient(180deg, #0b4528 0%, #052616 100%) !important;
+        box-shadow: 4px 0 24px rgba(6, 43, 25, 0.16) !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+        padding: 20px 14px !important;
+        gap: 6px !important;
+        z-index: 100 !important;
+    }
+
+    .sidebar-brand {
+        display: flex !important;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 10px 18px 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+    }
+
+    .sidebar-brand-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        flex-shrink: 0;
+    }
+
+    .sidebar-brand-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .sidebar-brand-text strong {
+        color: #ffffff;
+        font-size: 15.5px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .sidebar-brand-text span {
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    .nav-item {
+        width: 100% !important;
+        height: auto !important;
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 13px !important;
+        padding: 12px 14px !important;
+        border-radius: 12px !important;
+        color: rgba(255, 255, 255, 0.78) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .nav-item:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #ffffff !important;
+    }
+
+    .nav-item i {
+        font-size: 16px !important;
+        margin-bottom: 0 !important;
+        width: 20px;
+        text-align: center;
+        color: inherit !important;
+    }
+
+    .nav-item span {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        color: inherit !important;
+    }
+
+    .nav-item.active {
+        background: #ffffff !important;
+        color: #0b4528 !important;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18) !important;
+    }
+
+    .nav-item.active i {
+        transform: none !important;
+        font-size: 16px !important;
+        color: #0b4528 !important;
+    }
+
+    .nav-item.active span {
+        color: #0b4528 !important;
+        font-weight: 700 !important;
+    }
+
+    .desktop-only-label {
+        display: inline !important;
+    }
+
+    .nav-item.fab-item {
+        margin: 4px 0 !important;
+        background: rgba(25, 135, 84, 0.28) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    }
+
+    .nav-item.fab-item:hover {
+        background: rgba(25, 135, 84, 0.45) !important;
+    }
+
+    .nav-item.fab-item.active {
+        background: #ffffff !important;
+        color: #0b4528 !important;
+    }
+
+    .fab-btn {
+        width: 22px !important;
+        height: 22px !important;
+        transform: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        font-size: 15px !important;
+        color: inherit !important;
+    }
+
+    .fab-btn:active {
+        transform: none !important;
+    }
+
+    /* Top Header always visible on PC beside sidebar */
+    .app-header {
+        display: block !important;
+        margin-left: 248px !important;
+        border-radius: 0 !important;
+        padding: 14px 32px !important;
+        background: #ffffff !important;
+        color: var(--primary-dark) !important;
+        border-bottom: 1px solid #dfe7e3 !important;
+        box-shadow: 0 2px 10px rgba(15, 81, 50, 0.05) !important;
+    }
+
+    .mosque-title h1 {
+        color: var(--primary-dark) !important;
+        font-size: 20px !important;
+    }
+
+    .subtitle {
+        color: #0f5132 !important;
+        background: #e8f5e9;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-weight: 600 !important;
+        font-size: 11.5px !important;
+    }
+
+    .logout-btn {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    .logout-btn::before {
+        display: none !important;
+    }
+
+    .logout-btn i {
+        color: #b71c1c !important;
+    }
+
+    .demo-banner {
+        margin-left: 248px !important;
+    }
+
+    /* Main Scrollable Content Area */
+    .app-content {
+        margin-left: 248px !important;
+        padding: 26px 32px 44px 32px !important;
+    }
+
+    /* Responsive Content Max-Widths & Multi-Column Grids */
+    #dashboard-view {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    #dashboard-view .balance-card {
+        padding: 28px 32px;
+    }
+
+    #dashboard-view .balance-amount {
+        font-size: 36px;
+    }
+
+    #dashboard-view .month-stats-grid {
+        gap: 18px;
+    }
+
+    #dashboard-view .mini-stat-card {
+        padding: 20px 22px;
+    }
+
+    #dashboard-view .stat-info p {
+        font-size: 20px;
+    }
+
+    #recentTransactionsList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 12px;
+    }
+
+    #members-view {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    #membersList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 12px;
+    }
+
+    #members-view .filter-bar {
+        max-width: 560px;
+    }
+
+    #add-transaction-view {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        padding: 26px 30px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    #committee-view {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    #committeeViewGrid {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+        gap: 16px !important;
+    }
+
+    #reports-view {
+        max-width: 1120px;
+        margin: 0 auto;
+    }
+
+    #profile-view {
+        max-width: 1280px;
+        margin: 0 auto;
+        display: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: start;
+    }
+
+    #profile-view.active {
+        display: grid !important;
+    }
+
+    #profile-view .profile-header {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 18px;
+        padding: 18px 24px;
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+    }
+
+    #profile-view .profile-logo-style {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 0;
+    }
+
+    #profile-view .chart-card {
+        margin-bottom: 0 !important;
+    }
+
+    /* Centered Desktop Modals */
+    .login-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        border-radius: 0 !important;
+    }
+
+    .login-card {
+        max-width: 420px;
+        padding: 36px 34px;
+    }
+
+    .modal-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        border-radius: 0 !important;
+        align-items: center !important;
+        padding: 24px !important;
         z-index: 99999 !important;
+    }
+
+    .modal-content {
+        width: 100% !important;
+        max-width: 580px !important;
+        border-radius: 20px !important;
+        max-height: 88vh !important;
+        padding: 26px 28px !important;
+        transform: translateY(18px) scale(0.97) !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    .modal-overlay.active .modal-content {
+        transform: translateY(0) scale(1) !important;
+    }
+
+    #all-transactions-modal .modal-content,
+    #member-statement-modal .modal-content,
+    #bulk-due-sms-modal .modal-content {
+        max-width: 820px !important;
     }
 }
 

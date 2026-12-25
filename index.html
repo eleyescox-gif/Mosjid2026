@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.25.1">
+    <link rel="stylesheet" href="style.css?v=2026.12.25.2">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -1028,6 +1028,13 @@
 
         <!-- Bottom Navigation Bar (Simple & Modern) -->
         <nav class="bottom-nav">
+            <div class="sidebar-brand" onclick="switchView('dashboard')">
+                <div class="sidebar-brand-icon"><i class="fa-solid fa-mosque"></i></div>
+                <div class="sidebar-brand-text">
+                    <strong>মসজিদ হিসাব</strong>
+                    <span>ওয়েব ড্যাশবোর্ড</span>
+                </div>
+            </div>
             <div class="nav-item active" onclick="switchView('dashboard')" id="nav-dashboard">
                 <i class="fa-solid fa-house"></i>
                 <span>হোম</span>
@@ -1040,6 +1047,7 @@
                 <div class="fab-btn">
                     <i class="fa-solid fa-plus"></i>
                 </div>
+                <span class="desktop-only-label">লেনদেন এন্ট্রি</span>
             </div>
             <div class="nav-item" onclick="switchView('committee')" id="nav-committee">
                 <i class="fa-solid fa-people-group"></i>
