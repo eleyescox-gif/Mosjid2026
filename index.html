@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>মসজিদ আর্থিক ব্যবস্থাপনা</title>
     <!-- PWA Manifest & Meta Tags -->
     <link rel="manifest" href="manifest.json">
@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.1">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.2">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -26,42 +26,57 @@
 
     <!-- 1. LOGIN OVERLAY -->
     <div id="loginOverlay" class="login-overlay active">
-        <div class="login-card">
-            <div class="login-logo" id="loginLogoContainer">
-                <i class="fa-solid fa-mosque"></i>
+        <div class="login-shell">
+            <div class="login-brand-panel">
+                <div class="login-brand-badge">
+                    <i class="fa-solid fa-shield-halved"></i> সুরক্ষিত আর্থিক ব্যবস্থাপনা
+                </div>
+                <h1>মসজিদ ও ফোরকানিয়া মাদ্রাসার ডিজিটাল হিসাবরক্ষণ</h1>
+                <p>সদস্য চাঁদা আদায়, আয়-ব্যয় বিবরণী, ব্যাংক তহবিল সমন্বয়, আদায় খাতা প্রিন্ট ও স্বয়ংক্রিয় ব্যাকআপ — সব এক জায়গায়।</p>
+                <div class="login-feature-list">
+                    <div class="login-feature-item"><i class="fa-solid fa-circle-check"></i><span>রিয়েল-টাইম ক্লাউড সিঙ্ক ও দৈনিক স্বয়ংক্রিয় ব্যাকআপ</span></div>
+                    <div class="login-feature-item"><i class="fa-solid fa-circle-check"></i><span>এডমিন অনুমোদন ছাড়া কোনো লেনদেন ডিলিট হয় না</span></div>
+                    <div class="login-feature-item"><i class="fa-solid fa-circle-check"></i><span>এক ক্লিকে A4 আদায় খাতা ও মাসিক আয়-ব্যয় রিপোর্ট</span></div>
+                </div>
             </div>
-            <h2 id="loginAppTitle">মসজিদ আর্থিক ব্যবস্থাপনা</h2>
-            <p class="login-subtitle">লগইন করে সিস্টেমে প্রবেশ করুন</p>
-            
-            <form id="loginForm" onsubmit="handleLogin(event)">
-                <div class="form-group">
-                    <label for="loginUsername">ব্যবহারকারীর আইডি (Username)</label>
-                    <div class="input-with-icon">
-                        <i class="fa-solid fa-user"></i>
-                        <input type="text" id="loginUsername" class="form-control" placeholder="যেমন: admin" required>
+            <div class="login-card">
+                <div class="login-logo" id="loginLogoContainer">
+                    <i class="fa-solid fa-mosque"></i>
+                </div>
+                <h2 id="loginAppTitle">মসজিদ আর্থিক ব্যবস্থাপনা</h2>
+                <p class="login-subtitle">আপনার আইডি ও পাসওয়ার্ড দিয়ে নিরাপদে প্রবেশ করুন</p>
+                
+                <form id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">ব্যবহারকারীর আইডি (Username)</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" id="loginUsername" class="form-control" placeholder="যেমন: admin বা মোবাইল নম্বর" autocomplete="username" required>
+                        </div>
                     </div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="loginPassword">পাসওয়ার্ড (Password)</label>
-                    <div class="input-with-icon">
-                        <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+                    
+                    <div class="form-group">
+                        <label for="loginPassword">পাসওয়ার্ড (Password)</label>
+                        <div class="input-with-icon has-right-btn">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="loginPassword" class="form-control" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle-btn" onclick="toggleLoginPassword()" aria-label="পাসওয়ার্ড দেখুন বা লুকান" title="পাসওয়ার্ড দেখুন/লুকান">
+                                <i id="loginPasswordToggleIcon" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
                     </div>
-                </div>
-                
-                <button type="submit" class="btn btn-primary login-btn">
-                    <i class="fa-solid fa-right-to-bracket"></i> প্রবেশ করুন
-                </button>
-                
-                <div style="text-align: center; margin-top: 15px;">
-                    <a href="#" onclick="openForgotPasswordModal(event)" style="font-size: 12px; color: var(--primary-color); text-decoration: none; font-weight: 600;">
-                        <i class="fa-solid fa-circle-question"></i> পাসওয়ার্ড ভুলে গেছেন?
-                    </a>
-                </div>
-            </form>
-
-
+                    
+                    <button type="submit" class="btn btn-primary login-btn">
+                        <i class="fa-solid fa-right-to-bracket"></i> প্রবেশ করুন
+                    </button>
+                    
+                    <div class="login-footer-link">
+                        <a href="#" onclick="openForgotPasswordModal(event)">
+                            <i class="fa-solid fa-circle-question"></i> পাসওয়ার্ড ভুলে গেছেন?
+                        </a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -86,7 +101,11 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button class="icon-btn logout-btn" onclick="handleLogout()" title="লগআউট করুন">
+                    <div class="header-date-pill" id="headerLiveDate" aria-label="আজকের তারিখ">
+                        <i class="fa-regular fa-calendar"></i>
+                        <span id="headerLiveDateText">আজ</span>
+                    </div>
+                    <button type="button" class="icon-btn logout-btn" onclick="handleLogout()" title="লগআউট করুন" aria-label="লগআউট করুন">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i>
                     </button>
                 </div>
@@ -685,7 +704,7 @@
                         <span>বাল্ক সদস্য ইনপুট (Excel/CSV)</span>
                         <i class="fa-solid fa-file-excel" style="color: var(--secondary-color);"></i>
                     </div>
-                    <div style="background: var(--primary-light)11; border: 1px solid var(--primary-light)44; border-radius: 12px; padding: 15px;">
+                    <div style="background: rgba(15, 81, 50, 0.06); border: 1px solid rgba(15, 81, 50, 0.22); border-radius: 12px; padding: 15px;">
                         <p style="font-size: 11px; color: var(--text-main); line-height: 1.6; margin-bottom: 12px;">
                             <i class="fa-solid fa-circle-info" style="color: var(--primary-color);"></i> <strong>বাল্ক আপলোড নির্দেশিকা:</strong><br>
                             ১. এক্সেল বা সিএসভি ফাইলের প্রথম সারিতে (Header Row) অবশ্যই এই তিনটি কলাম থাকতে হবে: <strong>Name</strong> (সদস্যের নাম), <strong>Mobile</strong> (মোবাইল নম্বর), এবং <strong>Arrears</strong> (বকেয়া টাকা)।<br>
@@ -1237,7 +1256,7 @@
             </div>
 
             <!-- EASY COLLECTION PANEL -->
-            <div id="easyPaymentPanel" class="chart-card" style="display: none; border: 1.5px solid var(--primary-light); background: var(--primary-light)1a; margin-bottom: 20px;">
+            <div id="easyPaymentPanel" class="chart-card" style="display: none; border: 1.5px solid var(--primary-light); background: rgba(15, 81, 50, 0.08); margin-bottom: 20px;">
                 <div class="chart-title" style="margin-bottom: 12px; font-size: 13px;">
                     <span>সহজ চাঁদা আদায়</span>
                     <i class="fa-solid fa-calculator" style="color: var(--secondary-color);"></i>
@@ -1946,7 +1965,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.1"></script>
+    <script src="app.js?v=2026.12.26.2"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {

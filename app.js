@@ -1441,8 +1441,12 @@ function clearAllData() {
     }
 }
 
-// Global UI Refresh
+// Global UI Refresh (safe when unauthenticated: prevents null-user crash & hides private balances before login)
 function refreshAppUI() {
+    if (!state.currentUser) {
+        return;
+    }
+    updateHeaderLiveDate();
     calculateFundBalances();
     updateDashboardStats();
     renderPendingMembers();
@@ -1453,6 +1457,46 @@ function refreshAppUI() {
     if (typeof renderRecycleBin === 'function') renderRecycleBin();
     if (typeof renderGlobalRecycleBin === 'function') renderGlobalRecycleBin();
 }
+
+// Update top header live Bengali date pill
+function updateHeaderLiveDate() {
+    const el = document.getElementById('headerLiveDateText');
+    if (!el) return;
+    try {
+        el.innerText = new Date().toLocaleDateString('bn-BD', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    } catch (e) {
+        el.innerText = new Date().toISOString().split('T')[0];
+    }
+}
+
+// Toggle login password visibility (Accessibility & Usability)
+function toggleLoginPassword() {
+    const input = document.getElementById('loginPassword');
+    const icon = document.getElementById('loginPasswordToggleIcon');
+    if (!input) return;
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    if (icon) {
+        icon.className = isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    }
+}
+window.toggleLoginPassword = toggleLoginPassword;
+
+// Close top active modal with Escape key (WCAG keyboard navigation)
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const activeModals = document.querySelectorAll('.modal-overlay.active');
+        if (activeModals.length > 0) {
+            const topModal = activeModals[activeModals.length - 1];
+            topModal.classList.remove('active');
+        }
+    }
+});
 
 // Calculate Balances
 function calculateFundBalances() {
@@ -1991,7 +2035,8 @@ function renderPendingMembers() {
     const container = document.getElementById('pendingMembersList');
     const section = document.getElementById('pendingMembersSection');
     
-    if (state.currentUser.role !== 'admin') {
+    if (!section) return;
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
         section.style.display = 'none';
         return;
     }
@@ -2017,7 +2062,7 @@ function renderPendingMembers() {
         card.className = 'pending-card';
         card.innerHTML = `
             <div class="pending-details">
-                <h5>${m.name} <span style="font-size: 9px; background: var(--primary-light)88; color: var(--primary-dark); padding: 2px 6px; border-radius: 12px; margin-left: 5px;">নতুন আবেদন</span></h5>
+                <h5>${m.name} <span style="font-size: 9px; background: rgba(209, 231, 221, 0.72); color: var(--primary-dark); padding: 2px 6px; border-radius: 12px; margin-left: 5px;">নতুন আবেদন</span></h5>
                 <p><i class="fa-solid fa-location-dot"></i> ${m.address} | <i class="fa-solid fa-phone"></i> ${englishToBanglaNum(m.phone)}</p>
             </div>
             <div class="pending-actions">
@@ -3957,13 +4002,13 @@ function renderAdminCommitteeEditor() {
         item.style.background = 'var(--bg-color)';
         item.style.fontSize = '12px';
 
-        const imgTag = m.photo ? `<img src="${m.photo}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: 8px;">` : `<div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light)44; color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-size: 14px; margin-right: 8px;"><i class="fa-solid fa-user-tie"></i></div>`;
+        const imgTag = m.photo ? `<img src="${m.photo}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: 8px;">` : `<div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(15, 81, 50, 0.14); color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-size: 14px; margin-right: 8px;"><i class="fa-solid fa-user-tie"></i></div>`;
 
         item.innerHTML = `
             <div style="display: flex; align-items: center;">
                 ${imgTag}
                 <div>
-                    <strong>${m.name}</strong> <span style="font-size: 10px; color: var(--primary-color); font-weight: bold; background: var(--primary-light)33; padding: 1px 6px; border-radius: 12px; margin-left: 5px;">${m.designation}</span>
+                    <strong>${m.name}</strong> <span style="font-size: 10px; color: var(--primary-color); font-weight: bold; background: rgba(15, 81, 50, 0.12); padding: 1px 6px; border-radius: 12px; margin-left: 5px;">${m.designation}</span>
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
                         <i class="fa-solid fa-phone" style="font-size: 9px;"></i> ${englishToBanglaNum(m.phone)}
                     </div>
@@ -4301,7 +4346,7 @@ function renderCommitteeDashboard() {
         item.style.boxShadow = 'var(--shadow-sm)';
         item.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.4s ease, box-shadow 0.4s ease';
         
-        const avatar = m.photo ? `<img src="${m.photo}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-light); margin-bottom: 6px;">` : `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--primary-light)44; color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid var(--primary-light); margin-bottom: 6px;"><i class="fa-solid fa-user-tie"></i></div>`;
+        const avatar = m.photo ? `<img src="${m.photo}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-light); margin-bottom: 6px;">` : `<div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(15, 81, 50, 0.14); color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid var(--primary-light); margin-bottom: 6px;"><i class="fa-solid fa-user-tie"></i></div>`;
 
         item.innerHTML = `
             ${avatar}

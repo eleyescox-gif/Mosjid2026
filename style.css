@@ -1927,8 +1927,8 @@ textarea.form-control {
 
 .col-header-income {
     color: var(--primary-color);
-    background-color: var(--primary-light)22;
-    border: 1px solid var(--primary-light)44;
+    background-color: rgba(15, 81, 50, 0.08);
+    border: 1px solid rgba(15, 81, 50, 0.22);
 }
 
 .col-header-expense {
@@ -2375,5 +2375,328 @@ textarea.form-control {
     }
     .admin-cards-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+
+/* =====================================================================
+   OPTION A: EXECUTIVE EMERALD SAAS DESIGN TOKENS & POLISH (2026-12-26)
+   ===================================================================== */
+:root {
+    --primary-soft: rgba(15, 81, 50, 0.08);
+    --primary-tint: rgba(15, 81, 50, 0.14);
+    --primary-border-soft: rgba(15, 81, 50, 0.2);
+    --accent-gold: #d4a017;
+    --surface-canvas: #f3f6f4;
+    --surface-card: #ffffff;
+    --surface-subtle: #f8faf9;
+    --border-subtle: #dde6e1;
+    --radius-card: 16px;
+    --radius-ctrl: 10px;
+    --space-1: 8px;
+    --space-2: 16px;
+    --space-3: 24px;
+    --space-4: 32px;
+    --shadow-card: 0 2px 10px rgba(11, 69, 40, 0.045);
+    --shadow-elevated: 0 12px 30px rgba(11, 69, 40, 0.12);
+}
+
+/* Strong WCAG 2.1 AA Focus Ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2.5px solid #0f5132;
+    outline-offset: 2px;
+}
+
+/* Login Form Polish (Mobile & PC): Left-aligned labels, eye toggle, stronger contrast */
+.login-shell {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+}
+
+.login-brand-panel {
+    display: none;
+}
+
+.login-card {
+    text-align: center;
+    max-width: 400px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.login-card .login-subtitle {
+    color: #4a5568;
+    font-size: 13px;
+    margin-bottom: 22px;
+}
+
+.login-card .form-group {
+    text-align: left;
+    margin-bottom: 16px;
+}
+
+.login-card .form-group label {
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 6px;
+    display: block;
+}
+
+.input-with-icon.has-right-btn .form-control {
+    padding-right: 44px;
+}
+
+.password-toggle-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.password-toggle-btn:hover {
+    background: #eef2f1;
+    color: #0b4528;
+}
+
+.login-footer-link {
+    text-align: center;
+    margin-top: 16px;
+}
+
+.login-footer-link a {
+    font-size: 12.5px;
+    color: #0f5132;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.login-footer-link a:hover {
+    text-decoration: underline;
+}
+
+/* Header date pill (hidden on narrow mobile, crisp on PC) */
+.header-date-pill {
+    display: none;
+}
+
+/* Tabular Bengali/Latin numerals across financial cards */
+#totalBalance,
+#cashBalance,
+#bankBalance,
+#monthlyIncome,
+#monthlyExpense,
+#dashMonthlyNet,
+#dashTotalDueSummary,
+.tx-amount,
+.due-val {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+    /* Split-Screen Executive Login on PC */
+    .login-overlay {
+        background: radial-gradient(circle at 15% 20%, #146c43 0%, #0b4528 45%, #052616 100%) !important;
+        padding: 32px !important;
+    }
+
+    .login-shell {
+        max-width: 960px !important;
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1.12fr 0.88fr !important;
+        border-radius: 24px !important;
+        overflow: hidden !important;
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.35) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    }
+
+    .login-brand-panel {
+        display: flex !important;
+        flex-direction: column;
+        justify-content: center;
+        padding: 48px 44px;
+        background: linear-gradient(160deg, rgba(11, 69, 40, 0.96) 0%, rgba(5, 38, 22, 0.98) 100%);
+        color: #ffffff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-brand-panel::after {
+        content: '';
+        position: absolute;
+        bottom: -70px;
+        right: -70px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        border: 24px solid rgba(212, 160, 23, 0.12);
+        pointer-events: none;
+    }
+
+    .login-brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        background: rgba(212, 160, 23, 0.18);
+        border: 1px solid rgba(212, 160, 23, 0.42);
+        color: #ffe08a;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        margin-bottom: 20px;
+    }
+
+    .login-brand-panel h1 {
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.32;
+        margin-bottom: 14px;
+        color: #ffffff;
+    }
+
+    .login-brand-panel p {
+        font-size: 14px;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.82);
+        margin-bottom: 28px;
+    }
+
+    .login-feature-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .login-feature-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.92);
+        font-weight: 500;
+    }
+
+    .login-feature-item i {
+        color: #f6c945;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .login-card {
+        max-width: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 46px 40px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    /* Refined Emerald SaaS Header & Date Pill */
+    .header-date-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border-subtle);
+        color: var(--primary-dark);
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .header-date-pill i {
+        color: var(--accent-gold);
+    }
+
+    /* Gold-accented active sidebar indicator */
+    .nav-item.active {
+        position: relative;
+    }
+
+    .nav-item.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 4px;
+        height: 24px;
+        background: var(--accent-gold);
+        border-radius: 0 4px 4px 0;
+    }
+
+    /* Wider emerald surface canvas + generous 8px rhythm */
+    .app-container {
+        background-color: var(--surface-canvas) !important;
+    }
+
+    #dashboard-view,
+    #members-view,
+    #committee-view,
+    #profile-view {
+        max-width: 1360px !important;
+    }
+
+    /* Subtle gold corner highlight on main Balance Hero card */
+    #dashboard-view .balance-card {
+        border: 1px solid rgba(212, 160, 23, 0.28) !important;
+        background: linear-gradient(135deg, #0b4528 0%, #115e38 62%, #198754 100%) !important;
+        box-shadow: 0 10px 28px rgba(11, 69, 40, 0.22) !important;
+    }
+}
+
+/* Compact sidebar on medium laptops (900px–1199px) for extra workspace width */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .bottom-nav {
+        width: 216px !important;
+        max-width: 216px !important;
+        padding: 16px 10px !important;
+    }
+    .app-header,
+    .demo-banner,
+    .app-content {
+        margin-left: 216px !important;
+    }
+    .app-content {
+        padding: 20px 22px 36px 22px !important;
+    }
+}
+
+/* Generous sidebar on wide desktops (>= 1200px) */
+@media (min-width: 1200px) {
+    .bottom-nav {
+        width: 256px !important;
+        max-width: 256px !important;
+    }
+    .app-header,
+    .demo-banner,
+    .app-content {
+        margin-left: 256px !important;
     }
 }
