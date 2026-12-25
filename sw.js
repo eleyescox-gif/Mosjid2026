@@ -1,10 +1,10 @@
-const CACHE_NAME = 'mosque-app-cache-v7';
+const CACHE_NAME = 'mosque-app-cache-v8';
 const urlsToCache = [
   './',
   './index.html',
-  './app.js?v=2026.12.25.1',
+  './app.js?v=2026.12.26.1',
   './firebase-db.js?v=2026.12.07.1',
-  './style.css?v=2026.12.25.2',
+  './style.css?v=2026.12.26.1',
   './manifest.json',
   './icon-512x512.jpg',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'

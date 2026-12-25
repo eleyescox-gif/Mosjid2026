@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.25.2">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.1">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -98,81 +98,127 @@
 
             <!-- ================== 1. DASHBOARD VIEW ================== -->
             <section id="dashboard-view" class="app-view active">
-                <!-- Balance Overview Card -->
-                <div class="balance-card">
-                    <div class="balance-label">মোট ফান্ড ব্যালেন্স</div>
-                    <div class="balance-amount"><span class="taka-symbol">৳ </span><span id="totalBalance">0.00</span></div>
-                    <div class="balance-split">
-                        <div class="split-item">
-                            <span class="split-label">হাতে নগদ (Cash)</span>
-                            <span class="split-val">৳ <span id="cashBalance">0.00</span></span>
+                <!-- Desktop Quick Actions Toolbar (PC >= 900px only) -->
+                <div class="desktop-quick-actions">
+                    <div class="quick-actions-title">
+                        <span class="qa-heading">ড্যাশবোর্ড ওভারভিউ</span>
+                        <span class="qa-subtitle" id="currentMonthYearDesktop">চলতি মাস</span>
+                    </div>
+                    <div class="quick-actions-btns">
+                        <button type="button" id="qaNewTxBtn" class="qa-btn qa-btn-primary" onclick="switchView('add-transaction')">
+                            <i class="fa-solid fa-plus"></i> নতুন লেনদেন
+                        </button>
+                        <button type="button" id="qaAddMemberBtn" class="qa-btn" onclick="openModal('add-member-modal')">
+                            <i class="fa-solid fa-user-plus"></i> সদস্য যোগ
+                        </button>
+                        <button type="button" id="qaKhataBtn" class="qa-btn" onclick="switchView('profile'); if(typeof switchAdminSettingsTab==='function') switchAdminSettingsTab('khata-reports');">
+                            <i class="fa-solid fa-book-open"></i> আদায় খাতা
+                        </button>
+                        <button type="button" class="qa-btn" onclick="switchView('reports')">
+                            <i class="fa-solid fa-file-invoice-dollar"></i> বিবরণী
+                        </button>
+                        <button type="button" class="qa-btn" onclick="printArrearsList()">
+                            <i class="fa-solid fa-print"></i> বকেয়া তালিকা
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Overview Row (4-Column on PC, crisp stacked on Mobile) -->
+                <div class="dashboard-kpi-grid">
+                    <!-- Balance Overview Card -->
+                    <div class="balance-card">
+                        <div class="balance-label">মোট ফান্ড ব্যালেন্স</div>
+                        <div class="balance-amount"><span class="taka-symbol">৳ </span><span id="totalBalance">0.00</span></div>
+                        <div class="balance-split">
+                            <div class="split-item">
+                                <span class="split-label">হাতে নগদ (Cash)</span>
+                                <span class="split-val">৳ <span id="cashBalance">0.00</span></span>
+                            </div>
+                            <div class="split-item" style="text-align: right;">
+                                <span class="split-label">ব্যাংক ব্যালেন্স</span>
+                                <span class="split-val">৳ <span id="bankBalance">0.00</span></span>
+                            </div>
                         </div>
-                        <div class="split-item" style="text-align: right;">
-                            <span class="split-label">ব্যাংক ব্যালেন্স</span>
-                            <span class="split-val">৳ <span id="bankBalance">0.00</span></span>
+                    </div>
+
+                    <!-- Monthly Summary Mini Cards -->
+                    <div class="section-header mobile-only-section-header">
+                        <h3>চলতি মাসের সংক্ষেপ</h3>
+                        <span class="subtitle" id="currentMonthYear">জুন ২০২৬</span>
+                    </div>
+                    <div class="month-stats-grid">
+                        <div class="mini-stat-card kpi-income-card">
+                            <div class="stat-icon inc">
+                                <i class="fa-solid fa-arrow-trend-up"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>চলতি মাসের আয়</h4>
+                                <p class="kpi-val-inc">৳ <span id="monthlyIncome">0.00</span></p>
+                                <span class="kpi-meta desktop-only-meta">মাসিক নিট: <strong id="dashMonthlyNet">৳ ০.০০</strong></span>
+                            </div>
+                        </div>
+                        <div class="mini-stat-card kpi-expense-card">
+                            <div class="stat-icon exp">
+                                <i class="fa-solid fa-arrow-trend-down"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>চলতি মাসের ব্যয়</h4>
+                                <p class="kpi-val-exp">৳ <span id="monthlyExpense">0.00</span></p>
+                                <span class="kpi-meta desktop-only-meta">নগদ ও ব্যাংক সমন্বিত</span>
+                            </div>
+                        </div>
+                        <div class="mini-stat-card kpi-members-card desktop-only-kpi">
+                            <div class="stat-icon mem">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>সক্রিয় সদস্য ও বকেয়া</h4>
+                                <p><span id="dashTotalMembers">০</span> জন</p>
+                                <span class="kpi-meta kpi-due-pill">মোট বকেয়া: <strong id="dashTotalDueSummary">৳ ০.০০</strong></span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ADMIN ONLY: Pending Approvals Section -->
-                <div id="pendingMembersSection" class="pending-section" style="display: none; margin-bottom: 20px;">
-                    <div class="section-header">
-                        <h3>অনুমোদনের জন্য আবেদন (<span id="pendingCount">0</span>)</h3>
-                    </div>
-                    <div class="list-container" id="pendingMembersList">
-                        <!-- Pending members loaded here dynamically -->
-                    </div>
-                </div>
-
-                <!-- Monthly Summary Mini Cards -->
-                <div class="section-header">
-                    <h3>চলতি মাসের সংক্ষেপ</h3>
-                    <span class="subtitle" id="currentMonthYear">জুন ২০২৬</span>
-                </div>
-                <div class="month-stats-grid">
-                    <div class="mini-stat-card">
-                        <div class="stat-icon inc">
-                            <i class="fa-solid fa-arrow-trend-up"></i>
-                        </div>
-                        <div class="stat-info">
-                            <h4>মোট আয়</h4>
-                            <p>৳ <span id="monthlyIncome">0.00</span></p>
+                <!-- 2-Column Executive Workspace (PC) / Vertical Flow (Mobile) -->
+                <div class="dashboard-main-grid">
+                    <!-- Main Column: Recent Transactions -->
+                    <div class="dashboard-main-col">
+                        <div id="recentTransactionsSection" class="dashboard-tx-card">
+                            <div class="section-header">
+                                <h3><i class="fa-solid fa-clock-rotate-left desktop-only-icon"></i> সাম্প্রতিক লেনদেন</h3>
+                                <a href="#" onclick="openAllTransactionsModal()" style="font-size: 12px; font-weight: 600; color: var(--primary-color); text-decoration: none;"><i class="fa-solid fa-list-ul"></i> সব দেখুন</a>
+                            </div>
+                            <div class="list-container" id="recentTransactionsList">
+                                <div style="text-align: center; color: var(--text-muted); padding: 20px;">
+                                    <i class="fa-solid fa-spinner fa-spin" style="margin-bottom: 10px;"></i>
+                                    <p>লেনদেন লোড হচ্ছে...</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="mini-stat-card">
-                        <div class="stat-icon exp">
-                            <i class="fa-solid fa-arrow-trend-down"></i>
+
+                    <!-- Side Column: Pending Approvals + Managing Committee -->
+                    <div class="dashboard-side-col">
+                        <!-- ADMIN ONLY: Pending Approvals Section -->
+                        <div id="pendingMembersSection" class="pending-section" style="display: none; margin-bottom: 20px;">
+                            <div class="section-header">
+                                <h3><i class="fa-solid fa-bell" style="color: var(--danger-color); margin-right: 4px;"></i> অনুমোদনের জন্য আবেদন (<span id="pendingCount">0</span>)</h3>
+                            </div>
+                            <div class="list-container" id="pendingMembersList">
+                                <!-- Pending members loaded here dynamically -->
+                            </div>
                         </div>
-                        <div class="stat-info">
-                            <h4>মোট ব্যয়</h4>
-                            <p>৳ <span id="monthlyExpense">0.00</span></p>
-                        </div>
-                    </div>
-                </div>
 
-
-
-                <!-- Managing Committee Card Section -->
-                <div class="chart-card" style="margin-bottom: 20px;">
-                    <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <span>পরিচালনা কমিটি</span>
-                        <i class="fa-solid fa-people-group" style="color: var(--secondary-color);"></i>
-                    </div>
-                    <div id="committeeContainer" style="display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px;">
-                        <!-- Committee members rendered dynamically -->
-                    </div>
-                </div>
-
-                <!-- Recent Transactions -->
-                <div id="recentTransactionsSection">
-                    <div class="section-header">
-                        <h3>সাম্প্রতিক লেনদেন</h3>
-                        <a href="#" onclick="openAllTransactionsModal()" style="font-size: 12px; font-weight: 600; color: var(--primary-color); text-decoration: none;"><i class="fa-solid fa-list-ul"></i> সব দেখুন</a>
-                    </div>
-                    <div class="list-container" id="recentTransactionsList">
-                        <div style="text-align: center; color: var(--text-muted); padding: 20px;">
-                            <i class="fa-solid fa-spinner fa-spin" style="margin-bottom: 10px;"></i>
-                            <p>লেনদেন লোড হচ্ছে...</p>
+                        <!-- Managing Committee Card Section -->
+                        <div class="chart-card dashboard-committee-card" style="margin-bottom: 20px;">
+                            <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                                <span>পরিচালনা কমিটি</span>
+                                <i class="fa-solid fa-people-group" style="color: var(--secondary-color);"></i>
+                            </div>
+                            <div id="committeeContainer" style="display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px;">
+                                <!-- Committee members rendered dynamically -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -461,13 +507,41 @@
                     <div id="profileLogoContainer" class="profile-logo-style">
                         <i class="fa-solid fa-mosque"></i>
                     </div>
-                    <div class="profile-name" id="profileInstitutionName">বাইতুল মামুর জামে মসজিদ</div>
-                    <div class="profile-role" id="profileRoleName">ক্যাশিয়ার প্যানেল</div>
+                    <div class="profile-header-info">
+                        <div class="profile-name" id="profileInstitutionName">বাইতুল মামুর জামে মসজিদ</div>
+                        <div class="profile-role" id="profileRoleName">ক্যাশিয়ার প্যানেল</div>
+                    </div>
+                    <div class="profile-header-stats">
+                        <div class="phs-item"><span class="phs-label">সক্রিয় সদস্য</span><strong id="profStatMembers">০</strong></div>
+                        <div class="phs-item"><span class="phs-label">মোট লেনদেন</span><strong id="profStatTxs">০</strong></div>
+                        <div class="phs-item phs-alert"><span class="phs-label">পেন্ডিং আবেদন</span><strong id="profStatPending">০</strong></div>
+                    </div>
                 </div>
+
+                <!-- Categorized Admin Panel Navigation Tabs -->
+                <div id="adminSettingsTabs" class="admin-settings-tabs" style="display: none;">
+                    <button type="button" class="admin-tab-btn active" data-tab="bank-settings" onclick="switchAdminSettingsTab('bank-settings')">
+                        <i class="fa-solid fa-building-columns"></i> ব্যাংক ও সেটিংস
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="khata-reports" onclick="switchAdminSettingsTab('khata-reports')">
+                        <i class="fa-solid fa-book-open"></i> খাতা ও রিপোর্ট
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="sms-committee" onclick="switchAdminSettingsTab('sms-committee')">
+                        <i class="fa-solid fa-comment-sms"></i> এসএমএস ও কমিটি
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="backup-security" onclick="switchAdminSettingsTab('backup-security')">
+                        <i class="fa-solid fa-shield-halved"></i> ব্যাকআপ ও নিরাপত্তা
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="all" onclick="switchAdminSettingsTab('all')">
+                        <i class="fa-solid fa-table-cells-large"></i> সব দেখুন
+                    </button>
+                </div>
+
+                <div id="adminCardsGrid" class="admin-cards-grid">
 
                 <!-- ADMIN ONLY: Institution Settings Section -->
                 <!-- SETTINGS: Dedicated Cashier Bank Withdrawal & Deposit Feature -->
-                <div id="cashierBankTransferSection" class="chart-card" style="display: none; border: 1.5px solid #0288d1; background: #f0f9ff; margin-bottom: 20px; border-radius: 12px; padding: 15px;">
+                <div id="cashierBankTransferSection" data-admin-tab="bank-settings" class="chart-card" style="display: none; border: 1.5px solid #0288d1; background: #f0f9ff; margin-bottom: 20px; border-radius: 12px; padding: 15px;">
                     <div class="chart-title" style="margin-bottom: 12px; font-size: 14px; font-weight: 700; color: #0277bd; display: flex; justify-content: space-between; align-items: center;">
                         <span><i class="fa-solid fa-arrow-right-arrow-left"></i> ব্যাংক জমা ও উত্তোলন (ক্যাশ ⇄ ব্যাংক)</span>
                         <span style="font-size: 11px; background: #e1f5fe; color: #01579b; padding: 3px 8px; border-radius: 12px; font-weight: 600;">ক্যাশিয়ার সেকশন</span>
@@ -525,7 +599,7 @@
                     </form>
                 </div>
 
-                <div id="mosqueSettingsSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="mosqueSettingsSection" data-admin-tab="bank-settings" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span>প্রতিষ্ঠানের সেটিংস (এডমিন প্যানেল)</span>
                         <i class="fa-solid fa-sliders" style="color: var(--secondary-color);"></i>
@@ -606,7 +680,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Bulk Member Import Section -->
-                <div id="adminBulkImportSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminBulkImportSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>বাল্ক সদস্য ইনপুট (Excel/CSV)</span>
                         <i class="fa-solid fa-file-excel" style="color: var(--secondary-color);"></i>
@@ -625,7 +699,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Aday Khata Section -->
-                <div id="adminAdayKhataSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminAdayKhataSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>আদায় খাতা (এডমিন প্যানেল)</span>
                         <i class="fa-solid fa-book-open" style="color: var(--primary-color);"></i>
@@ -653,7 +727,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Individual Member Yearly Report Section -->
-                <div id="adminIndividualReportSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminIndividualReportSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span><i class="fa-solid fa-user-pen" style="margin-right: 6px;"></i>সদস্য প্রতি বাৎসরিক বিবরণী প্রিন্ট</span>
                         <i class="fa-solid fa-file-pdf" style="color: #dc3545;"></i>
@@ -696,7 +770,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Complete Database JSON Backup & Restore Section -->
-                <div id="adminJsonBackupSection" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #1565c0;">
+                <div id="adminJsonBackupSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #1565c0;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #0d47a1; font-weight: 700;">
                             <i class="fa-solid fa-database" style="color: #1565c0; margin-right: 6px;"></i>সম্পূর্ণ ডাটাবেস ব্যাকআপ ও রিস্টোর (JSON System)
@@ -749,7 +823,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Bulk SMS Dhaka Gateway Configuration & Dues Dispatcher -->
-                <div id="adminSmsGatewaySection" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
+                <div id="adminSmsGatewaySection" data-admin-tab="sms-committee" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #01579b; font-weight: 700;">
                             <i class="fa-solid fa-comment-sms" style="color: #0288d1; margin-right: 6px;"></i>এসএমএস গেটওয়ে কনফিগারেশন (Bulk SMS Dhaka)
@@ -850,7 +924,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Excel Export Section -->
-                <div id="adminExportSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminExportSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>সদস্য তালিকা এক্সপোর্ট (Excel Export)</span>
                         <i class="fa-solid fa-file-excel" style="color: var(--success-color);"></i>
@@ -866,7 +940,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Committee Management Section -->
-                <div id="adminCommitteeSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminCommitteeSection" data-admin-tab="sms-committee" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>পরিচালনা কমিটি গঠন (এডমিন প্যানেল)</span>
                         <i class="fa-solid fa-user-plus" style="color: var(--secondary-color);"></i>
@@ -919,7 +993,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Recycle Bin Section -->
-                <div id="adminRecycleBinSection" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminRecycleBinSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>রিসাইকেল বিন (মুছে ফেলা সদস্য)</span>
                         <i class="fa-solid fa-trash-arrow-up" style="color: var(--danger-color);"></i>
@@ -930,7 +1004,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Global DB Recycle Bin Section -->
-                <div id="adminGlobalRecycleBinSection" class="chart-card" style="margin-bottom: 20px; display: none; border-color: var(--warning-color);">
+                <div id="adminGlobalRecycleBinSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none; border-color: var(--warning-color);">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>ডাটাবেস রিসাইকেল বিন (৩০ দিন)</span>
                         <i class="fa-solid fa-database" style="color: var(--warning-color);"></i>
@@ -942,7 +1016,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Password & Recovery Phone Management Form -->
-                <div id="passwordChangeSection" class="chart-card" style="margin-bottom: 20px;">
+                <div id="passwordChangeSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span>পাসওয়ার্ড ও রিকভারি মোবাইল ব্যবস্থাপনা</span>
                         <i class="fa-solid fa-user-shield" style="color: var(--accent-dark);"></i>
@@ -975,27 +1049,31 @@
                     </form>
                 </div>
 
-                <div class="section-header">
-                    <h3>মাসিক চাঁদার হার</h3>
-                </div>
-                <div class="profile-details-list">
-                    <div class="profile-detail-item">
-                        <span class="profile-detail-label">সাধারণ সদস্য</span>
-                        <span class="profile-detail-val">৳ ১৫০ / মাস</span>
+                <div id="monthlyFeeInfoCard" data-admin-tab="bank-settings" class="chart-card" style="margin-bottom: 20px;">
+                    <div class="chart-title" style="margin-bottom: 12px;">
+                        <span>মাসিক চাঁদার হার</span>
+                        <i class="fa-solid fa-coins" style="color: var(--primary-color);"></i>
                     </div>
-                    <div class="profile-detail-item">
-                        <span class="profile-detail-label">দরিদ্র সদস্য</span>
-                        <span class="profile-detail-val">৳ ১০০ / মাস</span>
-                    </div>
-                    <div class="profile-detail-item">
-                        <span class="profile-detail-label">ফ্রি সদস্য</span>
-                        <span class="profile-detail-val">৳ ০ / মাস</span>
+                    <div class="profile-details-list" style="margin-bottom: 0; border: none; padding: 0;">
+                        <div class="profile-detail-item">
+                            <span class="profile-detail-label">সাধারণ সদস্য</span>
+                            <span class="profile-detail-val">৳ ১৫০ / মাস</span>
+                        </div>
+                        <div class="profile-detail-item">
+                            <span class="profile-detail-label">দরিদ্র সদস্য</span>
+                            <span class="profile-detail-val">৳ ১০০ / মাস</span>
+                        </div>
+                        <div class="profile-detail-item">
+                            <span class="profile-detail-label">ফ্রি সদস্য</span>
+                            <span class="profile-detail-val">৳ ০ / মাস</span>
+                        </div>
                     </div>
                 </div>
 
-                <div id="adminKhataMakeControls" style="display: none; margin-bottom: 20px;">
-                    <div class="section-header">
-                        <h3>খাতা তৈরি (Khata Make)</h3>
+                <div id="adminKhataMakeControls" data-admin-tab="khata-reports" class="chart-card" style="display: none; margin-bottom: 20px;">
+                    <div class="chart-title" style="margin-bottom: 12px;">
+                        <span>খাতা তৈরি (Khata Make)</span>
+                        <i class="fa-solid fa-book-open" style="color: var(--primary-color);"></i>
                     </div>
                     <div style="background: white; padding: 15px; border-radius: 12px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
                         <label style="font-size: 13px; font-weight: 600; margin-bottom: 8px; display: block;">খাতার বছর নির্বাচন করুন</label>
@@ -1011,17 +1089,20 @@
                     </div>
                 </div>
 
-                <div id="adminSystemControls" style="display: none;">
-                    <div class="section-header">
-                        <h3>সিস্টেম কন্ট্রোল</h3>
+                <div id="adminSystemControls" data-admin-tab="backup-security" class="chart-card" style="display: none; margin-bottom: 20px; border-color: #f5c6cb;">
+                    <div class="chart-title" style="margin-bottom: 12px;">
+                        <span style="color: var(--danger-color);">সিস্টেম কন্ট্রোল</span>
+                        <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger-color);"></i>
                     </div>
-                    <button class="btn btn-secondary" style="margin-bottom: 12px; background-color: #fff3cd; color: #856404;" onclick="resetAppDemoData()">
+                    <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px;">সতর্কতা: নিচের বাটনগুলো শুধুমাত্র জরুরি রিসেট বা সম্পূর্ণ ডাটা মুছতে ব্যবহার করুন।</p>
+                    <button class="btn btn-secondary" style="margin-bottom: 10px; background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;" onclick="resetAppDemoData()">
                         <i class="fa-solid fa-rotate-left"></i> ডেমো ডাটা রিসেট করুন
                     </button>
                     <button class="btn btn-secondary" style="background-color: var(--danger-light); color: var(--danger-color); border: 1px solid #f5c6cb;" onclick="clearAllData()">
                         <i class="fa-solid fa-trash-can"></i> সব ডাটা মুছে ফেলুন
                     </button>
                 </div>
+                </div> <!-- /#adminCardsGrid -->
             </section>
 
         </main>
@@ -1865,7 +1946,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.25.1"></script>
+    <script src="app.js?v=2026.12.26.1"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {

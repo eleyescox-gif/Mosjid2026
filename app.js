@@ -834,7 +834,6 @@ function applyRolePermissions() {
     else if (role === 'cashier') {
         navTx.style.display = 'flex'; // Cashier can see FAB to post money
         if (cashierBankTransferSec) cashierBankTransferSec.style.display = 'block'; // Cashier sees bank transfer section
-        if (dashboardBankQuickSec) dashboardBankQuickSec.style.display = 'block'; // Cashier sees bank quick card on dashboard
         addMemberBtn.style.display = 'none';
         changePassSec.style.display = 'none';
         systemControls.style.display = 'none';
@@ -852,7 +851,68 @@ function applyRolePermissions() {
         addMemberBtn.style.display = 'none';
         recentTxSec.style.display = 'none';
     }
+
+    // Sync desktop Quick Action buttons by role
+    const qaNewTxBtn = document.getElementById('qaNewTxBtn');
+    const qaAddMemberBtn = document.getElementById('qaAddMemberBtn');
+    const qaKhataBtn = document.getElementById('qaKhataBtn');
+    if (qaNewTxBtn) qaNewTxBtn.style.display = (role === 'admin' || role === 'cashier') ? 'inline-flex' : 'none';
+    if (qaAddMemberBtn) qaAddMemberBtn.style.display = (role === 'admin' || role === 'secretary') ? 'inline-flex' : 'none';
+    if (qaKhataBtn) qaKhataBtn.style.display = (role === 'admin') ? 'inline-flex' : 'none';
+
+    // Record which cards are allowed for this role so Admin tab switching never leaks unauthorized cards
+    const adminCardsGrid = document.getElementById('adminCardsGrid');
+    if (adminCardsGrid) {
+        adminCardsGrid.querySelectorAll('[data-admin-tab]').forEach(card => {
+            const isVisible = window.getComputedStyle(card).display !== 'none' && card.style.display !== 'none';
+            card.dataset.roleAllowed = isVisible ? '1' : '0';
+        });
+    }
+
+    const adminTabs = document.getElementById('adminSettingsTabs');
+    if (adminTabs) {
+        if (role === 'admin') {
+            adminTabs.style.display = 'flex';
+            switchAdminSettingsTab(currentAdminSettingsTab || 'bank-settings');
+        } else {
+            adminTabs.style.display = 'none';
+        }
+    }
 }
+
+// Categorized Admin Panel / Settings Tabs Controller
+let currentAdminSettingsTab = 'bank-settings';
+function switchAdminSettingsTab(tab) {
+    currentAdminSettingsTab = tab || 'bank-settings';
+    const tabsBar = document.getElementById('adminSettingsTabs');
+    if (tabsBar) {
+        tabsBar.querySelectorAll('.admin-tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === currentAdminSettingsTab);
+        });
+    }
+
+    const grid = document.getElementById('adminCardsGrid');
+    if (!grid) return;
+
+    const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+    grid.querySelectorAll('[data-admin-tab]').forEach(card => {
+        const allowed = card.dataset.roleAllowed === '1';
+        if (!isAdmin) {
+            card.style.display = allowed ? 'block' : 'none';
+            return;
+        }
+        if (!allowed) {
+            card.style.display = 'none';
+            return;
+        }
+        if (currentAdminSettingsTab === 'all' || card.dataset.adminTab === currentAdminSettingsTab) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+window.switchAdminSettingsTab = switchAdminSettingsTab;
 
 // Handle Institution Settings Form Submission
 function handleSettingsSubmit(e) {
@@ -1459,6 +1519,46 @@ function updateDashboardStats() {
 
     document.getElementById('monthlyIncome').innerText = formatCurrency(totalInc);
     document.getElementById('monthlyExpense').innerText = formatCurrency(totalExp);
+
+    const net = totalInc - totalExp;
+    const netEl = document.getElementById('dashMonthlyNet');
+    if (netEl) {
+        netEl.innerText = (net >= 0 ? '+৳ ' : '-৳ ') + formatCurrency(Math.abs(net));
+        netEl.style.color = net >= 0 ? '#0f5132' : '#c62828';
+    }
+
+    const desktopMonthEl = document.getElementById('currentMonthYearDesktop');
+    if (desktopMonthEl && typeof BANGLA_MONTHS !== 'undefined') {
+        desktopMonthEl.innerText = BANGLA_MONTHS[currentMonth] + ' ' + englishToBanglaNum(currentYear.toString()) + ' — লাইভ আর্থিক সারসংক্ষেপ';
+    }
+
+    // Active members & total due KPI summary
+    const activeMembers = (state.members || []).filter(m => {
+        if (!m) return false;
+        const st = (m.status || '').toLowerCase();
+        return (st === 'active' || st === 'suspended' || st === '') && !m.delete_requested && !m.is_deleted;
+    });
+    let totalDuesAll = 0;
+    activeMembers.forEach(m => {
+        if (typeof calculateMemberTotalDue === 'function') {
+            totalDuesAll += calculateMemberTotalDue(m.id);
+        }
+    });
+
+    const dashMemEl = document.getElementById('dashTotalMembers');
+    const dashDueEl = document.getElementById('dashTotalDueSummary');
+    if (dashMemEl) dashMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
+    if (dashDueEl) dashDueEl.innerText = '৳ ' + formatCurrency(totalDuesAll);
+
+    // Profile / Admin Panel executive header pills
+    const pendingMems = (state.members || []).filter(m => m && (m.status === 'Pending' || (m.delete_requested && m.status !== 'Deleted'))).length;
+    const pendingTxs = (state.transactions || []).filter(t => t && t.delete_requested).length;
+    const pMemEl = document.getElementById('profStatMembers');
+    const pTxEl = document.getElementById('profStatTxs');
+    const pPenEl = document.getElementById('profStatPending');
+    if (pMemEl) pMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
+    if (pTxEl) pTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
+    if (pPenEl) pPenEl.innerText = englishToBanglaNum((pendingMems + pendingTxs).toString());
 }
 
 // Switch Views
@@ -1509,6 +1609,9 @@ function switchView(viewId) {
         loadReports();
     } else if (viewId === 'profile') {
         populateSettingsInputs();
+        if (state.currentUser && state.currentUser.role === 'admin' && typeof switchAdminSettingsTab === 'function') {
+            switchAdminSettingsTab(currentAdminSettingsTab || 'bank-settings');
+        }
     }
 
     document.getElementById('appContent').scrollTop = 0;

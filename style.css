@@ -1945,3 +1945,435 @@ textarea.form-control {
     border-bottom: none !important;
 }
 
+
+
+/* =====================================================================
+   EXECUTIVE PC DASHBOARD & CATEGORIZED ADMIN PANEL POLISH (2026-12-26)
+   ===================================================================== */
+
+/* Hidden on mobile by default */
+.desktop-quick-actions,
+.desktop-only-kpi,
+.desktop-only-meta,
+.desktop-only-icon {
+    display: none;
+}
+
+.profile-header-info {
+    text-align: center;
+}
+
+.profile-header-stats {
+    display: none;
+}
+
+/* Segmented Admin Settings Tabs (cleanly scrollable on mobile, crisp row on PC) */
+.admin-settings-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 6px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-settings-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.admin-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 10px;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.admin-tab-btn:hover {
+    background: #f1f5f3;
+    color: var(--primary-dark);
+}
+
+.admin-tab-btn.active {
+    background: linear-gradient(135deg, #0b4528 0%, #198754 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(15, 81, 50, 0.22);
+}
+
+/* Stat icon for Members KPI */
+.stat-icon.mem {
+    background-color: #e3f2fd;
+    color: #1565c0;
+}
+
+@media (min-width: 900px) {
+    .mobile-only-section-header {
+        display: none !important;
+    }
+
+    .desktop-only-kpi,
+    .desktop-only-meta,
+    .desktop-only-icon {
+        display: inline-flex !important;
+    }
+
+    .desktop-only-kpi {
+        display: flex !important;
+    }
+
+    .desktop-only-icon {
+        color: var(--primary-color);
+        margin-right: 6px;
+    }
+
+    /* Quick Actions Toolbar */
+    .desktop-quick-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: #ffffff;
+        border: 1px solid #dfe7e3;
+        border-radius: 16px;
+        padding: 14px 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(15, 81, 50, 0.04);
+    }
+
+    .quick-actions-title {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .qa-heading {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--primary-dark);
+        line-height: 1.25;
+    }
+
+    .qa-subtitle {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    .quick-actions-btns {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .qa-btn {
+        border: 1px solid #d1dbd6;
+        background: #f8faf9;
+        color: var(--primary-dark);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 8px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: all 0.18s ease;
+    }
+
+    .qa-btn:hover {
+        background: #e8f5e9;
+        border-color: #81c784;
+        transform: translateY(-1px);
+    }
+
+    .qa-btn-primary {
+        background: linear-gradient(135deg, #0b4528 0%, #198754 100%);
+        border-color: #0b4528;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(15, 81, 50, 0.2);
+    }
+
+    .qa-btn-primary:hover {
+        background: linear-gradient(135deg, #093420 0%, #157347 100%);
+        border-color: #093420;
+        color: #ffffff;
+    }
+
+    /* Executive 4-Card KPI Row */
+    .dashboard-kpi-grid {
+        display: grid;
+        grid-template-columns: minmax(290px, 1.35fr) minmax(0, 2fr);
+        gap: 18px;
+        margin-bottom: 22px;
+        align-items: stretch;
+    }
+
+    #dashboard-view .balance-card {
+        margin-bottom: 0 !important;
+        padding: 22px 24px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-radius: 18px !important;
+    }
+
+    #dashboard-view .balance-amount {
+        font-size: 32px !important;
+        margin-bottom: 12px !important;
+    }
+
+    #dashboard-view .month-stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+        margin-bottom: 0 !important;
+        height: 100%;
+    }
+
+    #dashboard-view .mini-stat-card {
+        padding: 20px 18px !important;
+        border-radius: 18px !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        box-shadow: 0 3px 12px rgba(15, 81, 50, 0.05) !important;
+        border: 1px solid #dfe7e3 !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #dashboard-view .mini-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 81, 50, 0.09) !important;
+    }
+
+    #dashboard-view .mini-stat-card .stat-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 19px;
+        border-radius: 13px;
+    }
+
+    #dashboard-view .stat-info h4 {
+        font-size: 12px !important;
+        color: var(--text-muted) !important;
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+
+    #dashboard-view .stat-info p {
+        font-size: 22px !important;
+        font-weight: 800 !important;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-val-inc { color: #0f5132; }
+    .kpi-val-exp { color: #b71c1c; }
+
+    .kpi-meta {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-top: 6px;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .kpi-due-pill strong {
+        color: #b71c1c;
+    }
+
+    /* 2-Column Executive Workspace */
+    .dashboard-main-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .dashboard-tx-card {
+        background: #ffffff;
+        border: 1px solid #dfe7e3;
+        border-radius: 18px;
+        padding: 20px 22px;
+        box-shadow: 0 3px 12px rgba(15, 81, 50, 0.04);
+    }
+
+    #recentTransactionsList {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    #recentTransactionsList .transaction-item {
+        background: #fafcfb;
+        border-color: #e6eeea;
+        padding: 12px 14px;
+        transition: all 0.16s ease;
+    }
+
+    #recentTransactionsList .transaction-item:hover {
+        background: #ffffff;
+        border-color: #9ec5ad;
+        box-shadow: 0 4px 12px rgba(15, 81, 50, 0.07);
+    }
+
+    .dashboard-side-col #committeeContainer {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
+    }
+
+    .dashboard-side-col #committeeContainer > div {
+        min-width: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    .dashboard-committee-card {
+        border: 1px solid #dfe7e3 !important;
+        box-shadow: 0 3px 12px rgba(15, 81, 50, 0.04) !important;
+    }
+
+    /* Profile / Admin Panel Executive Banner & Tabbed 2-Column Layout */
+    #profile-view {
+        display: none !important;
+        max-width: 1280px !important;
+        margin: 0 auto !important;
+    }
+
+    #profile-view.active {
+        display: block !important;
+    }
+
+    #profile-view .profile-header {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 18px !important;
+        padding: 20px 26px !important;
+        margin-bottom: 18px !important;
+        background: linear-gradient(135deg, #0b4528 0%, #146c43 100%) !important;
+        border: none !important;
+        border-radius: 18px !important;
+        box-shadow: 0 8px 24px rgba(11, 69, 40, 0.18) !important;
+    }
+
+    #profile-view .profile-logo-style {
+        width: 66px !important;
+        height: 66px !important;
+        margin-bottom: 0 !important;
+        flex-shrink: 0;
+    }
+
+    .profile-header-info {
+        text-align: left !important;
+        flex: 1;
+        min-width: 0;
+    }
+
+    #profile-view .profile-name {
+        color: #ffffff !important;
+        font-size: 20px !important;
+    }
+
+    #profile-view .profile-role {
+        color: rgba(255, 255, 255, 0.85) !important;
+        font-size: 13px !important;
+        margin-top: 2px;
+    }
+
+    .profile-header-stats {
+        display: flex !important;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .phs-item {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 12px;
+        padding: 8px 14px;
+        text-align: center;
+        min-width: 92px;
+    }
+
+    .phs-label {
+        display: block;
+        font-size: 10.5px;
+        color: rgba(255, 255, 255, 0.78);
+        font-weight: 500;
+    }
+
+    .phs-item strong {
+        display: block;
+        font-size: 17px;
+        color: #ffffff;
+        font-weight: 800;
+        line-height: 1.25;
+        margin-top: 2px;
+    }
+
+    .phs-alert {
+        background: rgba(255, 193, 7, 0.22);
+        border-color: rgba(255, 213, 79, 0.45);
+    }
+
+    .admin-settings-tabs {
+        padding: 7px;
+        margin-bottom: 20px;
+        gap: 8px;
+    }
+
+    .admin-tab-btn {
+        font-size: 13px;
+        padding: 10px 18px;
+    }
+
+    .admin-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: start;
+    }
+
+    .admin-cards-grid > .chart-card {
+        margin-bottom: 0 !important;
+        border-radius: 18px !important;
+        padding: 22px 24px !important;
+        box-shadow: 0 3px 12px rgba(15, 81, 50, 0.04) !important;
+    }
+}
+
+/* Mid-size laptops (900px–1199px): clean 2x2 KPI & single-column workspace */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .dashboard-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+    .dashboard-main-grid {
+        grid-template-columns: 1fr;
+    }
+    .admin-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
