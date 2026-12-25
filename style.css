@@ -4780,4 +4780,23 @@ textarea:focus-visible {
     .bottom-nav .nav-item.fab-item.active:active .fab-btn {
         transform: translateY(-13px) scale(0.96);
     }
+
+    /* Match transaction icon weight & baseline cleanly with all other mobile nav items */
+    .mobile-only-nav-label {
+        display: block;
+    }
+
+    .bottom-nav .nav-item.fab-item .fab-btn i {
+        font-size: 18px !important;
+    }
+
+    .bottom-nav .nav-item.fab-item.active .fab-btn i {
+        font-size: 18px !important;
+    }
+}
+
+@media (min-width: 900px) {
+    .mobile-only-nav-label {
+        display: none !important;
+    }
 }
