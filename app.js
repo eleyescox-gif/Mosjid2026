@@ -4353,6 +4353,11 @@ function editCommitteeMember(id) {
     // Change submit button text and show cancel button
     document.getElementById('commSubmitBtn').innerText = 'হালনাগাদ করুন';
     document.getElementById('commCancelBtn').style.display = 'block';
+
+    const formEl = document.getElementById('addCommitteeForm');
+    if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const nameInput = document.getElementById('commName');
+    if (nameInput) nameInput.focus();
 }
 
 // Cancel Committee Edit mode
@@ -4402,10 +4407,18 @@ function filterCommitteeCategory(cat) {
 }
 
 function scrollToCommitteeAdmin() {
+    if (state.currentUser && state.currentUser.role === 'admin' && typeof switchAdminSettingsTab === 'function') {
+        switchAdminSettingsTab('institution-settings');
+    }
     const adminSec = document.getElementById('adminCommitteeSection');
     if (adminSec) {
-        adminSec.style.display = 'block';
-        adminSec.scrollIntoView({ behavior: 'smooth' });
+        if (state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'secretary' || state.currentUser.role === 'cashier')) {
+            adminSec.style.display = 'block';
+            if (typeof renderAdminCommitteeEditor === 'function') renderAdminCommitteeEditor();
+        }
+        adminSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        adminSec.style.boxShadow = '0 0 0 3px rgba(25, 135, 84, 0.35)';
+        setTimeout(() => { adminSec.style.boxShadow = ''; }, 1600);
     }
 }
 

@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.5">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.6">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -530,7 +530,7 @@
                         <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">মসজিদের পরিচালনা কমিটি ও এলাকার সমাজ অভিভাবকবৃন্দ</p>
                     </div>
                     <div id="committeeAdminAddBtnContainer" style="display: none;">
-                        <button class="btn btn-primary" onclick="switchView('profile'); setTimeout(scrollToCommitteeAdmin, 200);" style="font-size: 11px; padding: 6px 12px; height: 34px; border-radius: 8px; font-weight: 700;">
+                        <button class="btn btn-primary" onclick="openSettingsSection('institution-settings'); setTimeout(scrollToCommitteeAdmin, 120);" style="font-size: 11px; padding: 6px 12px; height: 34px; border-radius: 8px; font-weight: 700;">
                             <i class="fa-solid fa-user-plus"></i> তথ্য আপডেট
                         </button>
                     </div>
@@ -2070,7 +2070,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.5"></script>
+    <script src="app.js?v=2026.12.26.6"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {
