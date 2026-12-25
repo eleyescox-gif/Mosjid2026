@@ -893,6 +893,7 @@ function switchAdminSettingsTab(tab) {
 
     const grid = document.getElementById('adminCardsGrid');
     if (!grid) return;
+    grid.classList.toggle('masonry-all', currentAdminSettingsTab === 'all');
 
     const isAdmin = state.currentUser && state.currentUser.role === 'admin';
     grid.querySelectorAll('[data-admin-tab]').forEach(card => {
@@ -1603,6 +1604,12 @@ function updateDashboardStats() {
     if (pMemEl) pMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
     if (pTxEl) pTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
     if (pPenEl) pPenEl.innerText = englishToBanglaNum((pendingMems + pendingTxs).toString());
+    const tMemEl = document.getElementById('tabStatMembers');
+    const tTxEl = document.getElementById('tabStatTxs');
+    const tPenEl = document.getElementById('tabStatPending');
+    if (tMemEl) tMemEl.innerText = englishToBanglaNum(activeMembers.length.toString());
+    if (tTxEl) tTxEl.innerText = englishToBanglaNum((state.transactions || []).length.toString());
+    if (tPenEl) tPenEl.innerText = englishToBanglaNum((pendingMems + pendingTxs).toString());
 }
 
 // Switch Views

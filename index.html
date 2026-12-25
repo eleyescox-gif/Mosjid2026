@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.2">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.3">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -539,21 +539,28 @@
 
                 <!-- Categorized Admin Panel Navigation Tabs -->
                 <div id="adminSettingsTabs" class="admin-settings-tabs" style="display: none;">
-                    <button type="button" class="admin-tab-btn active" data-tab="bank-settings" onclick="switchAdminSettingsTab('bank-settings')">
-                        <i class="fa-solid fa-building-columns"></i> ব্যাংক ও সেটিংস
-                    </button>
-                    <button type="button" class="admin-tab-btn" data-tab="khata-reports" onclick="switchAdminSettingsTab('khata-reports')">
-                        <i class="fa-solid fa-book-open"></i> খাতা ও রিপোর্ট
-                    </button>
-                    <button type="button" class="admin-tab-btn" data-tab="sms-committee" onclick="switchAdminSettingsTab('sms-committee')">
-                        <i class="fa-solid fa-comment-sms"></i> এসএমএস ও কমিটি
-                    </button>
-                    <button type="button" class="admin-tab-btn" data-tab="backup-security" onclick="switchAdminSettingsTab('backup-security')">
-                        <i class="fa-solid fa-shield-halved"></i> ব্যাকআপ ও নিরাপত্তা
-                    </button>
-                    <button type="button" class="admin-tab-btn" data-tab="all" onclick="switchAdminSettingsTab('all')">
-                        <i class="fa-solid fa-table-cells-large"></i> সব দেখুন
-                    </button>
+                    <div class="admin-tabs-group">
+                        <button type="button" class="admin-tab-btn active" data-tab="bank-settings" onclick="switchAdminSettingsTab('bank-settings')">
+                            <i class="fa-solid fa-building-columns"></i> ব্যাংক ও সেটিংস
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="khata-reports" onclick="switchAdminSettingsTab('khata-reports')">
+                            <i class="fa-solid fa-book-open"></i> খাতা ও রিপোর্ট
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="sms-committee" onclick="switchAdminSettingsTab('sms-committee')">
+                            <i class="fa-solid fa-comment-sms"></i> এসএমএস ও কমিটি
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="backup-security" onclick="switchAdminSettingsTab('backup-security')">
+                            <i class="fa-solid fa-shield-halved"></i> ব্যাকআপ ও নিরাপত্তা
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="all" onclick="switchAdminSettingsTab('all')">
+                            <i class="fa-solid fa-table-cells-large"></i> সব দেখুন
+                        </button>
+                    </div>
+                    <div class="admin-tabs-stats">
+                        <span class="ats-pill"><i class="fa-solid fa-users"></i> <strong id="tabStatMembers">০</strong> সদস্য</span>
+                        <span class="ats-pill"><i class="fa-solid fa-receipt"></i> <strong id="tabStatTxs">০</strong> লেনদেন</span>
+                        <span class="ats-pill ats-pill-alert"><i class="fa-solid fa-bell"></i> <strong id="tabStatPending">০</strong> পেন্ডিং</span>
+                    </div>
                 </div>
 
                 <div id="adminCardsGrid" class="admin-cards-grid">
@@ -645,7 +652,7 @@
                         <div class="form-group">
                             <label for="setMosqueLogo">প্রতিষ্ঠানের লোগো (আপলোড)</label>
                             <input type="file" id="setMosqueLogo" class="form-control" accept="image/*" style="padding-top: 10px;">
-                            <small class="subtitle" style="display: block; margin-top: 4px;">PNG/JPG ফাইল নির্বাচন করুন (সর্বোচ্চ ৫০০KB)</small>
+                            <small style="display: block; margin-top: 5px; font-size: 11.5px; color: #475569; font-weight: 500;">PNG/JPG ফাইল নির্বাচন করুন (সর্বোচ্চ ৫০০KB)</small>
                             <div id="logoPreviewContainer" style="margin-top: 10px; display: none;">
                                 <span style="font-size: 11px; color: var(--text-muted);">লোগো প্রিভিউ:</span>
                                 <img id="logoPreviewImg" src="" style="height: 50px; display: block; border-radius: 50%; margin-top: 5px; border: 1px solid var(--border-color);">
@@ -1965,7 +1972,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.2"></script>
+    <script src="app.js?v=2026.12.26.3"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {

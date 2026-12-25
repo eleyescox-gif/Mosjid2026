@@ -305,13 +305,19 @@ body {
         font-size: 20px !important;
     }
 
-    .subtitle {
-        color: #0f5132 !important;
-        background: #e8f5e9;
-        padding: 2px 10px;
-        border-radius: 12px;
-        font-weight: 600 !important;
+    /* PC Header Role Badge — guaranteed high-contrast dark green on light emerald pill */
+    .app-header .subtitle,
+    #roleBadge {
+        color: #0b4528 !important;
+        background: #dcfce7 !important;
+        border: 1px solid #86efac !important;
+        padding: 3px 11px !important;
+        border-radius: 999px !important;
+        font-weight: 700 !important;
         font-size: 11.5px !important;
+        display: inline-flex !important;
+        align-items: center;
+        margin-top: 3px;
     }
 
     .logout-btn {
@@ -566,12 +572,19 @@ body {
 }
 
 .subtitle {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.85) !important;
+    font-size: 11.5px;
+    color: #475569;
     font-weight: 500;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
     display: inline-block;
     margin-top: 2px;
+}
+
+/* Mobile dark-green header subtitle stays crisp white */
+@media (max-width: 899px) {
+    .app-header .subtitle {
+        color: rgba(255, 255, 255, 0.92);
+    }
 }
 
 .header-actions {
@@ -2698,5 +2711,197 @@ textarea:focus-visible {
     .demo-banner,
     .app-content {
         margin-left: 256px !important;
+    }
+}
+
+
+/* =====================================================================
+   PRO SETTINGS WORKSPACE, MASONRY "ALL VIEW" & CONTRAST FIX (2026-12-26)
+   ===================================================================== */
+
+/* Hide desktop-only stats pills inside tabs bar on mobile */
+.admin-tabs-stats {
+    display: none;
+}
+
+.admin-tabs-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Global high-contrast muted helper text */
+:root {
+    --text-muted: #526071;
+}
+
+/* Crisp Settings form controls everywhere */
+#profile-view .form-control {
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a;
+    font-weight: 500;
+}
+
+#profile-view .form-control::placeholder {
+    color: #64748b;
+}
+
+#profile-view .form-control:hover {
+    border-color: #94a3b8;
+}
+
+#profile-view .form-control:focus {
+    border-color: #0f5132;
+    box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
+    outline: none;
+}
+
+#profile-view .form-group label {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+@media (min-width: 900px) {
+    /* Remove redundant bulky green profile banner on PC (top header already shows mosque & role!) */
+    #profile-view .profile-header {
+        display: none !important;
+    }
+
+    /* Sleek executive Settings Tabs Bar with integrated live stats pills */
+    .admin-settings-tabs {
+        display: flex;
+        justify-content: space-between !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+        padding: 10px 14px !important;
+        margin-bottom: 22px !important;
+        background: #ffffff !important;
+        border: 1px solid #d5e0da !important;
+        border-radius: 16px !important;
+        box-shadow: 0 3px 14px rgba(11, 69, 40, 0.05) !important;
+    }
+
+    .admin-tabs-group {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .admin-tab-btn {
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+        padding: 9px 15px !important;
+        border-radius: 10px !important;
+        background: transparent;
+    }
+
+    .admin-tab-btn:hover {
+        background: #eef4f0 !important;
+        color: #0b4528 !important;
+    }
+
+    .admin-tab-btn.active {
+        background: linear-gradient(135deg, #0b4528 0%, #166534 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(11, 69, 40, 0.22) !important;
+    }
+
+    .admin-tabs-stats {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ats-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #f1f5f3;
+        border: 1px solid #d5e0da;
+        color: #1e293b;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .ats-pill i {
+        color: #0f5132;
+        font-size: 11px;
+    }
+
+    .ats-pill strong {
+        color: #0b4528;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ats-pill-alert {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #92400e;
+    }
+
+    .ats-pill-alert i,
+    .ats-pill-alert strong {
+        color: #b45309;
+    }
+
+    /* Balanced card heights on focused tabs + True CSS Masonry on "সব দেখুন" (ZERO white gaps!) */
+    .admin-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: start;
+    }
+
+    .admin-cards-grid.masonry-all {
+        display: block !important;
+        column-count: 2 !important;
+        column-gap: 20px !important;
+    }
+
+    .admin-cards-grid.masonry-all > .chart-card {
+        display: inline-block !important;
+        width: 100% !important;
+        break-inside: avoid !important;
+        -webkit-column-break-inside: avoid !important;
+        margin-bottom: 20px !important;
+    }
+
+    .admin-cards-grid > .chart-card {
+        border: 1px solid #d8e2dc !important;
+        background: #ffffff !important;
+        box-shadow: 0 3px 14px rgba(11, 69, 40, 0.045) !important;
+    }
+
+    /* Keep Bank Transfer card crisp blue accent without garish full-blue tint */
+    #cashierBankTransferSection {
+        background: #f8fbff !important;
+        border: 1.5px solid #93c5fd !important;
+    }
+
+    /* Crisp card titles with subtle bottom divider */
+    .admin-cards-grid .chart-title {
+        padding-bottom: 12px;
+        margin-bottom: 16px !important;
+        border-bottom: 1px solid #e8efeb;
+        font-size: 15px !important;
+        color: #0b4528 !important;
+    }
+
+    #cashierBankTransferSection .chart-title {
+        color: #0369a1 !important;
+        border-bottom-color: #dbeafe;
+    }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+    .admin-cards-grid.masonry-all {
+        column-count: 1 !important;
     }
 }
