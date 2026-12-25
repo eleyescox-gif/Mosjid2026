@@ -4682,3 +4682,102 @@ textarea:focus-visible {
         min-width: 140px;
     }
 }
+
+
+/* =====================================================================
+   v19: MOBILE BOTTOM NAV — SUBTLE POPUP ONLY ON ACTIVE TAB
+   ===================================================================== */
+@media (max-width: 899px) {
+    .bottom-nav {
+        overflow: visible !important;
+        background: rgba(255, 255, 255, 0.98) !important;
+        border-top: 1px solid #d8e2dc !important;
+        box-shadow: 0 -4px 20px rgba(11, 69, 40, 0.08) !important;
+    }
+
+    .bottom-nav .nav-item {
+        position: relative;
+        color: #64748b;
+        justify-content: center;
+        padding-top: 4px;
+        gap: 2px;
+    }
+
+    /* Reset ALL inactive icons (including + FAB) to plain, calm flat icons */
+    .bottom-nav .nav-item > i,
+    .bottom-nav .nav-item.fab-item .fab-btn {
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: transparent;
+        border: 3px solid transparent;
+        box-shadow: none;
+        color: #64748b;
+        font-size: 18px;
+        margin: 0;
+        transform: translateY(0) scale(1);
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                    background 0.22s ease,
+                    color 0.22s ease,
+                    box-shadow 0.22s ease,
+                    border-color 0.22s ease;
+    }
+
+    /* Prevent inner + icon from ever duplicating circle or offset */
+    .bottom-nav .nav-item.fab-item .fab-btn i {
+        width: auto !important;
+        height: auto !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        transform: none !important;
+        margin: 0 !important;
+        color: inherit !important;
+        font-size: 19px !important;
+    }
+
+    .bottom-nav .nav-item span {
+        font-size: 10px;
+        font-weight: 500;
+        color: #64748b;
+        transform: translateY(0);
+        transition: transform 0.24s ease, color 0.2s ease, font-weight 0.2s ease;
+    }
+
+    /* Active tab — gentle elevated emerald popup! */
+    .bottom-nav .nav-item.active > i,
+    .bottom-nav .nav-item.fab-item.active .fab-btn {
+        width: 44px;
+        height: 44px;
+        background: linear-gradient(135deg, #0b4528 0%, #198754 100%);
+        color: #ffffff;
+        border: 3px solid #ffffff;
+        box-shadow: 0 6px 16px rgba(11, 69, 40, 0.3);
+        transform: translateY(-13px) scale(1.04);
+        font-size: 18px;
+    }
+
+    .bottom-nav .nav-item.active > i::before {
+        line-height: 1;
+    }
+
+    .bottom-nav .nav-item.active span {
+        color: #0b4528;
+        font-weight: 700;
+        transform: translateY(-6px);
+    }
+
+    /* Soft tap feedback */
+    .bottom-nav .nav-item:active > i,
+    .bottom-nav .nav-item.fab-item:active .fab-btn {
+        transform: translateY(-4px) scale(0.94);
+    }
+
+    .bottom-nav .nav-item.active:active > i,
+    .bottom-nav .nav-item.fab-item.active:active .fab-btn {
+        transform: translateY(-13px) scale(0.96);
+    }
+}
