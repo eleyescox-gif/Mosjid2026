@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.8">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.9">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -717,32 +717,35 @@
                     </div>
                 </div>
 
-                <div id="adminSettingsTabs" class="admin-settings-tabs" style="display: none;">
-                    <div class="admin-tabs-group">
-                        <button type="button" class="admin-tab-btn active" data-tab="institution-settings" onclick="switchAdminSettingsTab('institution-settings')">
-                            <i class="fa-solid fa-sliders"></i> প্রতিষ্ঠানের সেটিংস
-                        </button>
-                        <button type="button" class="admin-tab-btn" data-tab="bank-transfer" onclick="switchAdminSettingsTab('bank-transfer')">
-                            <i class="fa-solid fa-building-columns"></i> ব্যাংক জমা/উত্তোলন
-                        </button>
-                        <button type="button" class="admin-tab-btn" data-tab="khata-reports" onclick="switchAdminSettingsTab('khata-reports')">
-                            <i class="fa-solid fa-book-open"></i> খাতা ও এক্সপোর্ট
-                        </button>
-                        <button type="button" class="admin-tab-btn" data-tab="sms-center" onclick="switchAdminSettingsTab('sms-center')">
-                            <i class="fa-solid fa-comment-sms"></i> এসএমএস ও নোটিশ
-                        </button>
-                        <button type="button" class="admin-tab-btn" data-tab="backup-security" onclick="switchAdminSettingsTab('backup-security')">
-                            <i class="fa-solid fa-shield-halved"></i> ব্যাকআপ ও নিরাপত্তা
-                        </button>
-                        <button type="button" class="admin-tab-btn" data-tab="all" onclick="switchAdminSettingsTab('all')">
-                            <i class="fa-solid fa-table-cells-large"></i> সব দেখুন
-                        </button>
-                    </div>
-                    <div class="admin-tabs-stats">
-                        <span class="ats-pill"><i class="fa-solid fa-users"></i> <strong id="tabStatMembers">০</strong> সদস্য</span>
-                        <span class="ats-pill"><i class="fa-solid fa-receipt"></i> <strong id="tabStatTxs">০</strong> লেনদেন</span>
-                        <span class="ats-pill ats-pill-alert"><i class="fa-solid fa-bell"></i> <strong id="tabStatPending">০</strong> পেন্ডিং</span>
-                    </div>
+                <div id="adminSettingsTabs" class="settings-hub-grid" style="display: none;" role="tablist" aria-label="সেটিংস মডিউলসমূহ">
+                    <button type="button" class="settings-hub-box active" data-tab="institution-settings" onclick="switchAdminSettingsTab('institution-settings')">
+                        <div class="shb-icon shb-emerald"><i class="fa-solid fa-mosque"></i></div>
+                        <div class="shb-text">
+                            <strong>১. প্রতিষ্ঠান সেটিংস</strong>
+                            <span>নাম, ঠিকানা, লোগো, তহবিল ও কমিটি</span>
+                        </div>
+                    </button>
+                    <button type="button" class="settings-hub-box" data-tab="backup-upload" onclick="switchAdminSettingsTab('backup-upload')">
+                        <div class="shb-icon shb-blue"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <div class="shb-text">
+                            <strong>২. ডাটা ব্যাকআপ ও আপলোড</strong>
+                            <span>JSON ব্যাকআপ/রিস্টোর, এক্সপোর্ট ও নিরাপত্তা</span>
+                        </div>
+                    </button>
+                    <button type="button" class="settings-hub-box" data-tab="sms-settings" onclick="switchAdminSettingsTab('sms-settings')">
+                        <div class="shb-icon shb-sky"><i class="fa-solid fa-comment-sms"></i></div>
+                        <div class="shb-text">
+                            <strong>৩. এসএমএস সেটিংস</strong>
+                            <span>Bulk SMS API, IP ও নোটিশ টেমপ্লেট</span>
+                        </div>
+                    </button>
+                    <button type="button" class="settings-hub-box" data-tab="bulk-import" onclick="switchAdminSettingsTab('bulk-import')">
+                        <div class="shb-icon shb-amber"><i class="fa-solid fa-file-excel"></i></div>
+                        <div class="shb-text">
+                            <strong>৪. বাল্ক ইম্পোর্ট</strong>
+                            <span>Excel/CSV দিয়ে একসাথে সদস্য আপলোড</span>
+                        </div>
+                    </button>
                 </div>
 
                 <div id="adminCardsGrid" class="admin-cards-grid">
@@ -899,7 +902,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Bulk Member Import Section -->
-                <div id="adminBulkImportSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminBulkImportSection" data-admin-tab="bulk-import" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>বাল্ক সদস্য ইনপুট (Excel/CSV)</span>
                         <i class="fa-solid fa-file-excel" style="color: var(--secondary-color);"></i>
@@ -989,7 +992,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Complete Database JSON Backup & Restore Section -->
-                <div id="adminJsonBackupSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #1565c0;">
+                <div id="adminJsonBackupSection" data-admin-tab="backup-upload" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #1565c0;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #0d47a1; font-weight: 700;">
                             <i class="fa-solid fa-database" style="color: #1565c0; margin-right: 6px;"></i>সম্পূর্ণ ডাটাবেস ব্যাকআপ ও রিস্টোর (JSON System)
@@ -1042,7 +1045,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Bulk SMS Dhaka Gateway Configuration & Dues Dispatcher -->
-                <div id="adminSmsGatewaySection" data-admin-tab="sms-center" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
+                <div id="adminSmsGatewaySection" data-admin-tab="sms-settings" class="chart-card" style="margin-bottom: 20px; display: none; border: 1.5px solid #0288d1;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #01579b; font-weight: 700;">
                             <i class="fa-solid fa-comment-sms" style="color: #0288d1; margin-right: 6px;"></i>এসএমএস গেটওয়ে কনফিগারেশন (Bulk SMS Dhaka)
@@ -1143,7 +1146,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Excel Export Section -->
-                <div id="adminExportSection" data-admin-tab="khata-reports" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminExportSection" data-admin-tab="backup-upload" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>সদস্য তালিকা এক্সপোর্ট (Excel Export)</span>
                         <i class="fa-solid fa-file-excel" style="color: var(--success-color);"></i>
@@ -1212,7 +1215,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Recycle Bin Section -->
-                <div id="adminRecycleBinSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div id="adminRecycleBinSection" data-admin-tab="backup-upload" class="chart-card" style="margin-bottom: 20px; display: none;">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>রিসাইকেল বিন (মুছে ফেলা সদস্য)</span>
                         <i class="fa-solid fa-trash-arrow-up" style="color: var(--danger-color);"></i>
@@ -1223,7 +1226,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Global DB Recycle Bin Section -->
-                <div id="adminGlobalRecycleBinSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px; display: none; border-color: var(--warning-color);">
+                <div id="adminGlobalRecycleBinSection" data-admin-tab="backup-upload" class="chart-card" style="margin-bottom: 20px; display: none; border-color: var(--warning-color);">
                     <div class="chart-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span>ডাটাবেস রিসাইকেল বিন (৩০ দিন)</span>
                         <i class="fa-solid fa-database" style="color: var(--warning-color);"></i>
@@ -1235,7 +1238,7 @@
                 </div>
 
                 <!-- ADMIN ONLY: Password & Recovery Phone Management Form -->
-                <div id="passwordChangeSection" data-admin-tab="backup-security" class="chart-card" style="margin-bottom: 20px;">
+                <div id="passwordChangeSection" data-admin-tab="backup-upload" class="chart-card" style="margin-bottom: 20px;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span>পাসওয়ার্ড ও রিকভারি মোবাইল ব্যবস্থাপনা</span>
                         <i class="fa-solid fa-user-shield" style="color: var(--accent-dark);"></i>
@@ -1308,7 +1311,7 @@
                     </div>
                 </div>
 
-                <div id="adminSystemControls" data-admin-tab="backup-security" class="chart-card" style="display: none; margin-bottom: 20px; border-color: #f5c6cb;">
+                <div id="adminSystemControls" data-admin-tab="backup-upload" class="chart-card" style="display: none; margin-bottom: 20px; border-color: #f5c6cb;">
                     <div class="chart-title" style="margin-bottom: 12px;">
                         <span style="color: var(--danger-color);">সিস্টেম কন্ট্রোল</span>
                         <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger-color);"></i>
@@ -1366,24 +1369,14 @@
                 <span>বিবরণী</span>
             </div>
 
-            <div class="sidebar-section-label" id="sidebarSecOps">খাতা ও যোগাযোগ</div>
+            <div class="sidebar-section-label" id="sidebarSecAdmin">খাতা ও প্রশাসন</div>
             <div class="nav-item desktop-only-nav" onclick="openSettingsSection('khata-reports')" id="nav-khata-export">
                 <i class="fa-solid fa-book-open"></i>
-                <span>আদায় খাতা ও এক্সপোর্ট</span>
+                <span>আদায় খাতা ও প্রিন্ট</span>
             </div>
-            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('sms-center')" id="nav-sms-center">
-                <i class="fa-solid fa-comment-sms"></i>
-                <span>এসএমএস ও নোটিশ</span>
-            </div>
-
-            <div class="sidebar-section-label" id="sidebarSecAdmin">সিস্টেম ও প্রশাসন</div>
             <div class="nav-item" onclick="openSettingsSection('institution-settings')" id="nav-profile">
                 <i class="fa-solid fa-gears"></i>
                 <span>সেটিংস</span>
-            </div>
-            <div class="nav-item desktop-only-nav" onclick="openSettingsSection('backup-security')" id="nav-backup-security">
-                <i class="fa-solid fa-shield-halved"></i>
-                <span>ব্যাকআপ ও নিরাপত্তা</span>
             </div>
 
             <div class="sidebar-footer">
@@ -2199,7 +2192,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- Main JavaScript App -->
-    <script src="app.js?v=2026.12.26.7"></script>
+    <script src="app.js?v=2026.12.26.8"></script>
     <script type="module" src="firebase-db.js?v=2026.12.07.1"></script>
     <script>
         if ('serviceWorker' in navigator) {

@@ -3216,8 +3216,7 @@ textarea:focus-visible {
 }
 
 @media (min-width: 900px) {
-    /* Left sidebar already navigates directly — hide duplicate mid-page tab bar on PC! */
-    #adminSettingsTabs,
+    /* v16: #adminSettingsTabs is now the unique 4-box Settings Hub (visibility controlled by JS) */
     .admin-settings-tabs {
         display: none !important;
     }
@@ -4308,5 +4307,166 @@ textarea:focus-visible {
 
     #member-statement-modal .modal-content {
         max-width: 920px !important;
+    }
+}
+
+
+/* =====================================================================
+   v16: UNIFIED 4-BOX SETTINGS HUB (ZERO DUPLICATION ACROSS MENUS)
+   ===================================================================== */
+
+.settings-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+    grid-column: 1 / -1;
+}
+
+.settings-hub-box {
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #d5e0da;
+    background: #ffffff;
+    cursor: pointer;
+    font-family: inherit;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(11, 69, 40, 0.04);
+    transition: all 0.16s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.settings-hub-box:hover {
+    border-color: #86efac;
+    background: #f8fbf9;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(11, 69, 40, 0.09);
+}
+
+.settings-hub-box.active {
+    background: linear-gradient(135deg, #0b4528 0%, #14532d 100%);
+    border-color: #0b4528;
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(11, 69, 40, 0.24);
+}
+
+.settings-hub-box.active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: #d4a017;
+}
+
+.shb-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: all 0.16s ease;
+}
+
+.shb-emerald { background: #ecfdf3; color: #166534; }
+.shb-blue { background: #eff6ff; color: #1d4ed8; }
+.shb-sky { background: #f0f9ff; color: #0369a1; }
+.shb-amber { background: #fffbeb; color: #b45309; }
+
+.settings-hub-box.active .shb-icon {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.shb-text {
+    min-width: 0;
+    flex: 1;
+}
+
+.shb-text strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #0b4528;
+}
+
+.shb-text span {
+    display: block;
+    font-size: 10.5px;
+    color: #526071;
+    margin-top: 2px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-hub-box.active .shb-text strong {
+    color: #ffffff;
+}
+
+.settings-hub-box.active .shb-text span {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+/* Ensure #adminSettingsTabs is NOT hidden on PC anymore (since sidebar duplicates are removed!) */
+@media (min-width: 900px) {
+    #adminSettingsTabs.settings-hub-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .settings-hub-box {
+        padding: 16px 18px;
+        border-radius: 16px;
+        gap: 14px;
+    }
+
+    .shb-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+    .shb-text strong {
+        font-size: 14px;
+    }
+
+    .shb-text span {
+        font-size: 11.5px;
+        white-space: normal;
+    }
+
+    /* Full-width focused cards when viewing SMS Settings or Bulk Import */
+    #adminCardsGrid.single-focus {
+        grid-template-columns: 1fr !important;
+        max-width: 920px;
+    }
+
+    /* Balanced span for backup/upload grid */
+    #adminJsonBackupSection,
+    #adminSystemControls {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .settings-hub-grid {
+        grid-template-columns: 1fr;
     }
 }

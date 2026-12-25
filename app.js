@@ -878,22 +878,15 @@ function applyRolePermissions() {
     // Sync PC-only ERP sidebar navigation links & section labels strictly by role
     const navBankTransfer = document.getElementById('nav-bank-transfer');
     const navKhataExport = document.getElementById('nav-khata-export');
-    const navSmsCenter = document.getElementById('nav-sms-center');
-    const navBackupSecurity = document.getElementById('nav-backup-security');
-    const secOps = document.getElementById('sidebarSecOps');
     const secAdmin = document.getElementById('sidebarSecAdmin');
 
     if (navBankTransfer) navBankTransfer.style.display = (role === 'admin' || role === 'cashier') ? '' : 'none';
     if (navKhataExport) navKhataExport.style.display = (role === 'admin') ? '' : 'none';
-    if (navSmsCenter) navSmsCenter.style.display = (role === 'admin') ? '' : 'none';
-    if (navBackupSecurity) navBackupSecurity.style.display = (role === 'admin') ? '' : 'none';
-    if (secOps) secOps.style.display = (role === 'admin') ? '' : 'none';
     if (secAdmin) secAdmin.style.display = (role === 'member') ? 'none' : '';
 
     const adminTabs = document.getElementById('adminSettingsTabs');
     if (adminTabs) {
         if (role === 'admin') {
-            adminTabs.style.display = 'flex';
             switchAdminSettingsTab(currentAdminSettingsTab || 'institution-settings');
         } else {
             adminTabs.style.display = 'none';
@@ -901,8 +894,17 @@ function applyRolePermissions() {
     }
 }
 
-// Categorized Admin Panel / Settings Section Controller
+// Categorized Admin Panel / Settings Hub Controller (4 unique boxes inside Settings)
+const SETTINGS_HUB_TABS = ['institution-settings', 'backup-upload', 'sms-settings', 'bulk-import'];
 let currentAdminSettingsTab = 'institution-settings';
+
+function normalizeSettingsTabKey(key) {
+    if (!key) return 'institution-settings';
+    if (key === 'sms-center') return 'sms-settings';
+    if (key === 'backup-security') return 'backup-upload';
+    if (key === 'all') return 'institution-settings';
+    return key;
+}
 
 function highlightSidebarForSettingsTab(tab) {
     if (state.currentView !== 'profile') return;
@@ -910,10 +912,10 @@ function highlightSidebarForSettingsTab(tab) {
     const map = {
         'bank-transfer': 'nav-bank-transfer',
         'khata-reports': 'nav-khata-export',
-        'sms-center': 'nav-sms-center',
-        'backup-security': 'nav-backup-security',
         'institution-settings': 'nav-profile',
-        'all': 'nav-profile'
+        'backup-upload': 'nav-profile',
+        'sms-settings': 'nav-profile',
+        'bulk-import': 'nav-profile'
     };
     const targetId = map[tab] || 'nav-profile';
     const el = document.getElementById(targetId);
@@ -926,12 +928,12 @@ function highlightSidebarForSettingsTab(tab) {
 }
 
 const SECTION_META = {
-    'institution-settings': { icon: 'fa-solid fa-sliders', title: 'প্রতিষ্ঠানের সেটিংস', subtitle: 'মসজিদের নাম, ঠিকানা, লোগো, প্রারম্ভিক তহবিল, চাঁদার হার ও পরিচালনা কমিটি' },
+    'institution-settings': { icon: 'fa-solid fa-mosque', title: 'সেটিংস — প্রতিষ্ঠান সেটিংস', subtitle: 'মসজিদের নাম, ঠিকানা, লোগো, প্রারম্ভিক তহবিল, চাঁদার হার ও পরিচালনা কমিটি' },
+    'backup-upload': { icon: 'fa-solid fa-cloud-arrow-up', title: 'সেটিংস — ডাটা ব্যাকআপ ও আপলোড', subtitle: 'JSON ব্যাকআপ/রিস্টোর, সদস্য এক্সপোর্ট, রিসাইকেল বিন, পাসওয়ার্ড ও সিস্টেম নিরাপত্তা' },
+    'sms-settings': { icon: 'fa-solid fa-comment-sms', title: 'সেটিংস — এসএমএস সেটিংস', subtitle: 'Bulk SMS Dhaka গেটওয়ে কনফিগারেশন, IP হোয়াইটলিস্ট ও নোটিশ টেমপ্লেট' },
+    'bulk-import': { icon: 'fa-solid fa-file-excel', title: 'সেটিংস — বাল্ক ইম্পোর্ট', subtitle: 'Excel/CSV ফাইলের মাধ্যমে একসাথে একাধিক সদস্যের তথ্য আপলোড' },
     'bank-transfer': { icon: 'fa-solid fa-right-left', title: 'ব্যাংক জমা ও উত্তোলন', subtitle: 'ক্যাশ ও ব্যাংক তহবিলের মধ্যে স্বচ্ছ অর্থ স্থানান্তর ও সাম্প্রতিক লেনদেন ইতিহাস' },
-    'khata-reports': { icon: 'fa-solid fa-book-open', title: 'আদায় খাতা ও এক্সপোর্ট', subtitle: 'সদস্যদের বাৎসরিক A4 আদায় খাতা প্রিন্ট, একক বিবরণী, বাল্ক ইনপুট ও Excel এক্সপোর্ট' },
-    'sms-center': { icon: 'fa-solid fa-comment-sms', title: 'এসএমএস ও নোটিশ', subtitle: 'Bulk SMS Dhaka গেটওয়ে কনফিগারেশন, IP হোয়াইটলিস্ট ও বার্তা টেমপ্লেট' },
-    'backup-security': { icon: 'fa-solid fa-shield-halved', title: 'ব্যাকআপ ও নিরাপত্তা', subtitle: 'JSON ব্যাকআপ/রিস্টোর, পাসওয়ার্ড ও রিকভারি মোবাইল এবং ৩০ দিনের রিসাইকেল বিন' },
-    'all': { icon: 'fa-solid fa-table-cells-large', title: 'সকল সেটিংস মডিউল', subtitle: 'প্রতিষ্ঠানের সকল প্রশাসন ও নিয়ন্ত্রণ প্যানেল এক নজরে' }
+    'khata-reports': { icon: 'fa-solid fa-book-open', title: 'আদায় খাতা ও প্রিন্ট', subtitle: 'সদস্যদের বাৎসরিক A4 আদায় খাতা প্রিন্ট ও একক বিবরণী জেনারেট' }
 };
 
 function updateDesktopSectionHeader(tabKey) {
@@ -944,44 +946,53 @@ function updateDesktopSectionHeader(tabKey) {
     if (subEl) subEl.innerText = meta.subtitle;
 }
 
-function openSettingsSection(sectionKey) {
-    currentAdminSettingsTab = sectionKey || 'institution-settings';
-    switchView('profile');
-    switchAdminSettingsTab(currentAdminSettingsTab);
-    highlightSidebarForSettingsTab(currentAdminSettingsTab);
-    // Keep every independent module live-synced with latest cloud/local state
-    if (currentAdminSettingsTab === 'bank-transfer') {
+function syncSettingsTabData(tabKey) {
+    if (tabKey === 'bank-transfer') {
         if (typeof calculateFundBalances === 'function') calculateFundBalances();
         if (typeof renderBankTransferHistory === 'function') renderBankTransferHistory();
-    } else if (currentAdminSettingsTab === 'institution-settings') {
+    } else if (tabKey === 'institution-settings') {
         if (typeof populateSettingsInputs === 'function') populateSettingsInputs();
         if (typeof renderAdminCommitteeEditor === 'function' && state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'secretary')) {
             renderAdminCommitteeEditor();
         }
-    } else if (currentAdminSettingsTab === 'sms-center') {
+    } else if (tabKey === 'sms-settings') {
         if (typeof populateSmsGatewayInputs === 'function') populateSmsGatewayInputs();
-    } else if (currentAdminSettingsTab === 'backup-security') {
+    } else if (tabKey === 'backup-upload') {
         if (typeof renderRecycleBin === 'function') renderRecycleBin();
         if (typeof renderGlobalRecycleBin === 'function') renderGlobalRecycleBin();
     }
 }
+
+function openSettingsSection(sectionKey) {
+    currentAdminSettingsTab = normalizeSettingsTabKey(sectionKey);
+    switchView('profile');
+    switchAdminSettingsTab(currentAdminSettingsTab);
+}
 window.openSettingsSection = openSettingsSection;
 
 function switchAdminSettingsTab(tab) {
-    currentAdminSettingsTab = tab || 'institution-settings';
+    currentAdminSettingsTab = normalizeSettingsTabKey(tab);
+    const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+    const isHubTab = SETTINGS_HUB_TABS.includes(currentAdminSettingsTab);
+
+    // Show the 4 Settings Hub Boxes ONLY for Admin when inside Settings (never on standalone sidebar pages!)
     const tabsBar = document.getElementById('adminSettingsTabs');
     if (tabsBar) {
-        tabsBar.querySelectorAll('.admin-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === currentAdminSettingsTab);
-        });
+        if (isAdmin && isHubTab) {
+            tabsBar.style.display = 'grid';
+            tabsBar.querySelectorAll('.settings-hub-box, .admin-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === currentAdminSettingsTab);
+            });
+        } else {
+            tabsBar.style.display = 'none';
+        }
     }
 
     const grid = document.getElementById('adminCardsGrid');
     if (!grid) return;
-    grid.classList.toggle('masonry-all', currentAdminSettingsTab === 'all');
-    grid.classList.toggle('single-focus', currentAdminSettingsTab === 'sms-center');
+    grid.classList.remove('masonry-all');
+    grid.classList.toggle('single-focus', currentAdminSettingsTab === 'sms-settings' || currentAdminSettingsTab === 'bulk-import');
 
-    const isAdmin = state.currentUser && state.currentUser.role === 'admin';
     grid.querySelectorAll('[data-admin-tab]').forEach(card => {
         const allowed = card.dataset.roleAllowed === '1';
         if (!allowed) {
@@ -992,14 +1003,11 @@ function switchAdminSettingsTab(tab) {
             card.style.display = 'block';
             return;
         }
-        if (currentAdminSettingsTab === 'all' || card.dataset.adminTab === currentAdminSettingsTab) {
-            card.style.display = 'block';
-        } else {
-            card.style.display = 'none';
-        }
+        card.style.display = (card.dataset.adminTab === currentAdminSettingsTab) ? 'block' : 'none';
     });
 
-    if (currentAdminSettingsTab === 'bank-transfer' || currentAdminSettingsTab === 'all' || !isAdmin) {
+    syncSettingsTabData(currentAdminSettingsTab);
+    if (!isAdmin && typeof renderBankTransferHistory === 'function') {
         renderBankTransferHistory();
     }
     updateDesktopSectionHeader(currentAdminSettingsTab);
