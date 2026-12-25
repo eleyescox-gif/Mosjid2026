@@ -4470,3 +4470,124 @@ textarea:focus-visible {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =====================================================================
+   v17: CLEAN PC DASHBOARD — HIDE QUICK TOOLBAR + 6 UNIFIED WHITE KPI CARDS
+   ===================================================================== */
+
+/* Keep mobile (< 900px) hero balance card visually identical */
+.fund-kpi-icon,
+.fund-kpi-sub {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    /* Hide the top Dashboard Overview / Quick Actions toolbar bar (marked with red X) */
+    #dashboard-view .desktop-quick-actions {
+        display: none !important;
+    }
+
+    /* Unified 3x2 Executive KPI Card Grid: 6 matching crisp white cards! */
+    #dashboard-view .dashboard-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+        margin-bottom: 20px !important;
+        align-items: stretch !important;
+    }
+
+    /* Dissolve dark green hero box & split wrapper so all 3 fund totals sit as standalone white KPI cards */
+    #dashboard-view .balance-card,
+    #dashboard-view .balance-split,
+    #dashboard-view .month-stats-grid {
+        display: contents !important;
+    }
+
+    #dashboard-view .balance-card::before {
+        display: none !important;
+    }
+
+    /* Matching white card styling identical to চলতি মাসের আয় / ব্যয় / সদস্য */
+    #dashboard-view .fund-kpi-item {
+        background: #ffffff !important;
+        border: 1px solid #dfe7e3 !important;
+        border-radius: 18px !important;
+        padding: 20px 18px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        text-align: left !important;
+        box-shadow: 0 3px 12px rgba(15, 81, 50, 0.05) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        min-width: 0;
+    }
+
+    #dashboard-view .fund-kpi-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 81, 50, 0.09) !important;
+    }
+
+    #dashboard-view .fund-kpi-icon {
+        display: flex !important;
+        width: 44px;
+        height: 44px;
+        font-size: 19px;
+        border-radius: 13px;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .fk-emerald { background: #ecfdf3; color: #0b4528; }
+    .fk-gold { background: #fef9c3; color: #a16207; }
+    .fk-blue { background: #e0f2fe; color: #0369a1; }
+
+    #dashboard-view .fund-kpi-body {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #dashboard-view .fund-kpi-item .balance-label,
+    #dashboard-view .fund-kpi-item .split-label {
+        display: block !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: var(--text-muted) !important;
+        margin-bottom: 4px !important;
+        opacity: 1 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+    }
+
+    #dashboard-view .fund-kpi-item .balance-amount,
+    #dashboard-view .fund-kpi-item .split-val {
+        display: block !important;
+        font-size: 22px !important;
+        font-weight: 800 !important;
+        line-height: 1.2 !important;
+        margin-bottom: 0 !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #dashboard-view .fund-kpi-total .balance-amount { color: #0b4528 !important; }
+    #dashboard-view .fund-kpi-cash .split-val { color: #92400e !important; }
+    #dashboard-view .fund-kpi-bank .split-val { color: #0369a1 !important; }
+
+    #dashboard-view .fund-kpi-sub {
+        display: block !important;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-top: 6px;
+        font-weight: 500;
+    }
+}
+
+/* Medium laptops (900px–1080px): clean 2x3 balanced KPI grid */
+@media (min-width: 900px) and (max-width: 1080px) {
+    #dashboard-view .dashboard-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}

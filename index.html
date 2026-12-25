@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.9">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.10">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -144,18 +144,32 @@
 
                 <!-- KPI Overview Row (4-Column on PC, crisp stacked on Mobile) -->
                 <div class="dashboard-kpi-grid">
-                    <!-- Balance Overview Card -->
+                    <!-- Balance Overview Card (Mobile Hero / PC 3 Individual White KPI Cards) -->
                     <div class="balance-card">
-                        <div class="balance-label">মোট ফান্ড ব্যালেন্স</div>
-                        <div class="balance-amount"><span class="taka-symbol">৳ </span><span id="totalBalance">0.00</span></div>
-                        <div class="balance-split">
-                            <div class="split-item">
-                                <span class="split-label">হাতে নগদ (Cash)</span>
-                                <span class="split-val">৳ <span id="cashBalance">0.00</span></span>
+                        <div class="fund-kpi-item fund-kpi-total">
+                            <div class="fund-kpi-icon fk-emerald"><i class="fa-solid fa-wallet"></i></div>
+                            <div class="fund-kpi-body">
+                                <div class="balance-label">মোট ফান্ড ব্যালেন্স</div>
+                                <div class="balance-amount"><span class="taka-symbol">৳ </span><span id="totalBalance">0.00</span></div>
+                                <span class="fund-kpi-sub">নগদ ও ব্যাংক মোট তহবিল</span>
                             </div>
-                            <div class="split-item" style="text-align: right;">
-                                <span class="split-label">ব্যাংক ব্যালেন্স</span>
-                                <span class="split-val">৳ <span id="bankBalance">0.00</span></span>
+                        </div>
+                        <div class="balance-split">
+                            <div class="split-item fund-kpi-item fund-kpi-cash">
+                                <div class="fund-kpi-icon fk-gold"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                                <div class="fund-kpi-body">
+                                    <span class="split-label">হাতে নগদ (Cash)</span>
+                                    <span class="split-val">৳ <span id="cashBalance">0.00</span></span>
+                                    <span class="fund-kpi-sub">চলতি ক্যাশ তহবিল</span>
+                                </div>
+                            </div>
+                            <div class="split-item fund-kpi-item fund-kpi-bank" style="text-align: right;">
+                                <div class="fund-kpi-icon fk-blue"><i class="fa-solid fa-building-columns"></i></div>
+                                <div class="fund-kpi-body">
+                                    <span class="split-label">ব্যাংক ব্যালেন্স</span>
+                                    <span class="split-val">৳ <span id="bankBalance">0.00</span></span>
+                                    <span class="fund-kpi-sub">মসজিদ ব্যাংক হিসাব</span>
+                                </div>
                             </div>
                         </div>
                     </div>
