@@ -2896,13 +2896,13 @@ function renderStatementTable() {
     // Opening arrears row if applicable
     if (openingArrearForYear > 0) {
         var arrearRow = document.createElement('tr');
-        arrearRow.style.cssText = 'background: #fff8e1; font-style: italic;';
-        arrearRow.innerHTML = '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color); font-weight:bold; color:#e65100;">পূর্ববর্তী বকেয়া</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">—</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">—</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">—</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">—</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color); font-weight:bold; color:#e65100;">৳ ' + englishToBanglaNum(openingArrearForYear.toFixed(0)) + '</td>';
+        arrearRow.className = 'stmt-arrear-row';
+        arrearRow.innerHTML = '<td class="col-desc">পূর্ববর্তী বকেয়া</td>' +
+            '<td class="col-amt">—</td>' +
+            '<td class="col-amt">—</td>' +
+            '<td class="col-mode">—</td>' +
+            '<td class="col-collector">—</td>' +
+            '<td class="col-amt stmt-arrear-amt">৳ ' + englishToBanglaNum(openingArrearForYear.toFixed(0)) + '</td>';
         tbody.appendChild(arrearRow);
     }
 
@@ -2963,24 +2963,24 @@ function renderStatementTable() {
 
         var tr = document.createElement('tr');
         tr.style.cssText = rowStyle;
-        tr.innerHTML = '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color); font-weight:600;">' + monthName + '</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">' + (!isBeforeJoin && !isFutureMonth && monthlyFee > 0 ? '৳ ' + englishToBanglaNum(monthlyFee.toFixed(0)) : '—') + '</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color); font-weight:' + (paid > 0 ? '700' : '400') + '; color:' + (paid > 0 ? '#1b5e20' : 'inherit') + ';">' + (paid > 0 ? '৳ ' + englishToBanglaNum(paid.toFixed(0)) : '—') + '</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">' + (isBeforeJoin ? '—' : receiptNo) + '</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color); font-size:11px;">' + (collector || '—') + '</td>' +
-            '<td style="padding:8px 10px; border-bottom:1px solid var(--border-color);">' + statusText + '</td>';
+        tr.innerHTML = '<td class="col-desc stmt-month-cell">' + monthName + '</td>' +
+            '<td class="col-amt">' + (!isBeforeJoin && !isFutureMonth && monthlyFee > 0 ? '৳ ' + englishToBanglaNum(monthlyFee.toFixed(0)) : '—') + '</td>' +
+            '<td class="col-amt' + (paid > 0 ? ' rpt-amt-inc' : '') + '">' + (paid > 0 ? '৳ ' + englishToBanglaNum(paid.toFixed(0)) : '—') + '</td>' +
+            '<td class="col-mode">' + (isBeforeJoin ? '—' : receiptNo) + '</td>' +
+            '<td class="col-collector">' + (collector || '—') + '</td>' +
+            '<td class="col-amt">' + statusText + '</td>';
         tbody.appendChild(tr);
     }
 
     // Total row
     var totalRow = document.createElement('tr');
-    totalRow.style.cssText = 'background: linear-gradient(135deg, #e8eaf6, #c5cae9); font-weight: bold; border-top: 2px solid var(--primary-color);';
-    totalRow.innerHTML = '<td style="padding:10px; font-weight:800;">সর্বমোট</td>' +
-        '<td style="padding:10px;">৳ ' + englishToBanglaNum(totalFeeSum.toFixed(0)) + '</td>' +
-        '<td style="padding:10px; color:#1b5e20;">৳ ' + englishToBanglaNum(totalPaidSum.toFixed(0)) + '</td>' +
-        '<td style="padding:10px;">—</td>' +
-        '<td style="padding:10px;">—</td>' +
-        '<td style="padding:10px; color:' + (finalDue > 0 ? '#b71c1c' : '#1b5e20') + '; font-weight:800;">' + (finalDue > 0 ? '৳ ' + englishToBanglaNum(finalDue.toFixed(0)) : 'পরিশোধিত ✓') + '</td>';
+    totalRow.className = 'stmt-total-row';
+    totalRow.innerHTML = '<td class="col-desc">সর্বমোট</td>' +
+        '<td class="col-amt">৳ ' + englishToBanglaNum(totalFeeSum.toFixed(0)) + '</td>' +
+        '<td class="col-amt rpt-amt-inc">৳ ' + englishToBanglaNum(totalPaidSum.toFixed(0)) + '</td>' +
+        '<td class="col-mode">—</td>' +
+        '<td class="col-collector">—</td>' +
+        '<td class="col-amt' + (finalDue > 0 ? ' rpt-amt-exp' : ' rpt-amt-inc') + '">' + (finalDue > 0 ? '৳ ' + englishToBanglaNum(finalDue.toFixed(0)) : 'পরিশোধিত ✓') + '</td>';
     tbody.appendChild(totalRow);
 
     // Update summary cards
@@ -3759,20 +3759,16 @@ function switchReportTab(tab) {
         const btn = document.getElementById('rpt-tab-' + t);
         const ctrl = document.getElementById('rpt-controls-' + t);
         if (btn) {
-            btn.style.background = t === tab ? 'var(--primary-color)' : 'transparent';
-            btn.style.color = t === tab ? '#fff' : '#444';
+            btn.classList.toggle('active', t === tab);
+            btn.style.background = '';
+            btn.style.color = '';
         }
         if (ctrl) ctrl.style.display = 'none';
     });
 
     const activeCtrl = document.getElementById('rpt-controls-' + tab);
     if (activeCtrl) {
-        if (tab === 'quarterly' || tab === 'halfyearly' || tab === 'custom') {
-            activeCtrl.style.display = 'flex';
-            activeCtrl.style.gap = '8px';
-        } else {
-            activeCtrl.style.display = 'block';
-        }
+        activeCtrl.style.display = (tab === 'yearly') ? 'block' : 'flex';
     }
 
     const btnLabel = document.getElementById('printBtnLabel');
@@ -3847,13 +3843,127 @@ function getReportDateRange() {
     return { startDate: `${today.getFullYear()}-01-01`, endDate: todayStr, periodLabel: 'সময়কালের বিবরণী' };
 }
 
+// Report Ledger State
+let reportLedgerFilter = 'ALL';
+let reportMergeChanda = false;
+let lastReportContext = { startDate: '', endDate: '', periodTxs: [], samajChandaTotal: 0, totalInc: 0, totalExp: 0, prevBal: 0, net: 0, closingBal: 0 };
+
+function escapeRptHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function setReportLedgerFilter(filter) {
+    reportLedgerFilter = filter || 'ALL';
+    const wrap = document.getElementById('reportLedgerFilterTabs');
+    if (wrap) {
+        wrap.querySelectorAll('.rpt-lf-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-filter') === reportLedgerFilter);
+        });
+    }
+    renderReportLedgerTable();
+}
+
+function toggleReportChandaMerge() {
+    reportMergeChanda = !reportMergeChanda;
+    const btn = document.getElementById('reportLedgerMergeBtn');
+    if (btn) btn.classList.toggle('active', reportMergeChanda);
+    renderReportLedgerTable();
+}
+
+function renderReportLedgerTable() {
+    const tbody = document.getElementById('reportLedgerTableBody');
+    if (!tbody) return;
+
+    const q = (document.getElementById('reportLedgerSearch')?.value || '').trim().toLowerCase();
+    const ctx = lastReportContext;
+    let rows = [];
+
+    if (reportMergeChanda && ctx.samajChandaTotal > 0) {
+        rows.push({
+            date: ctx.startDate,
+            title: 'সমাজ চাঁদা (সকল সদস্যের একত্রিত আদায়)',
+            category: 'সদস্য চাঁদা',
+            mode: 'নগদ/ব্যাংক',
+            type: 'INCOME',
+            amount: ctx.samajChandaTotal,
+            isMerged: true
+        });
+    }
+
+    ctx.periodTxs.forEach(item => {
+        if (reportMergeChanda && item.isMemberChanda && item.type === 'INCOME') return;
+        rows.push(item);
+    });
+
+    rows = rows.filter(r => {
+        if (reportLedgerFilter !== 'ALL' && r.type !== reportLedgerFilter) return false;
+        if (q) {
+            const hay = (r.title + ' ' + r.category + ' ' + r.mode + ' ' + r.date).toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    rows.sort((a, b) => {
+        if (a.isMerged && !b.isMerged) return -1;
+        if (!a.isMerged && b.isMerged) return 1;
+        return (a.date || '').localeCompare(b.date || '');
+    });
+
+    const countEl = document.getElementById('reportLedgerCount');
+    if (countEl) countEl.textContent = englishToBanglaNum(rows.length.toString()) + 'টি লেনদেন';
+
+    const ezaEl = document.getElementById('reportLedgerEza');
+    if (ezaEl) ezaEl.textContent = (ctx.prevBal < 0 ? '-' : '') + '৳ ' + formatCurrency(Math.abs(ctx.prevBal));
+    const netMetaEl = document.getElementById('reportLedgerNet');
+    if (netMetaEl) {
+        netMetaEl.textContent = (ctx.net >= 0 ? '+' : '-') + '৳ ' + formatCurrency(Math.abs(ctx.net));
+        netMetaEl.style.color = ctx.net >= 0 ? '#166534' : '#b91c1c';
+    }
+    const clsEl = document.getElementById('reportLedgerClosing');
+    if (clsEl) clsEl.textContent = (ctx.closingBal < 0 ? '-' : '') + '৳ ' + formatCurrency(Math.abs(ctx.closingBal));
+
+    let shownInc = 0, shownExp = 0;
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="rpt-empty-cell"><i class="fa-regular fa-folder-open"></i> এই ফিল্টার বা সময়কালে কোনো লেনদেন পাওয়া যায়নি।</td></tr>';
+    } else {
+        tbody.innerHTML = rows.map((r, idx) => {
+            const isInc = r.type === 'INCOME';
+            if (isInc) shownInc += r.amount; else shownExp += r.amount;
+            const sl = englishToBanglaNum(String(idx + 1).padStart(2, '0'));
+            const dt = formatShortDateBN(r.date) || '—';
+            const modeClass = r.mode === 'ব্যাংক' ? 'rpt-mode-bank' : (r.mode === 'নগদ/ব্যাংক' ? 'rpt-mode-mix' : 'rpt-mode-cash');
+            const subCat = (r.category && r.category !== r.title) ? `<span class="rpt-cat-chip">${escapeRptHtml(r.category)}</span>` : '';
+            return `<tr class="${r.isMerged ? 'rpt-row-merged' : ''}">`,
+                `<td class="col-sl">${sl}</td><td class="col-date">${escapeRptHtml(dt)}</td><td class="col-desc"><div class="rpt-desc-main">${escapeRptHtml(r.title)}</div>${subCat}</td><td class="col-mode"><span class="rpt-badge ${modeClass}">${escapeRptHtml(r.mode)}</span></td><td class="col-type"><span class="rpt-badge ${isInc ? 'rpt-type-inc' : 'rpt-type-exp'}">${isInc ? 'আয়' : 'ব্যয়'}</span></td><td class="col-amt rpt-amt-inc">${isInc ? '৳ ' + formatCurrency(r.amount) : '—'}</td><td class="col-amt rpt-amt-exp">${!isInc ? '৳ ' + formatCurrency(r.amount) : '—'}</td></tr>`;
+        }).join('');
+    }
+
+    const totIncEl = document.getElementById('reportLedgerTotalInc');
+    if (totIncEl) totIncEl.textContent = '৳ ' + formatCurrency(shownInc);
+    const totExpEl = document.getElementById('reportLedgerTotalExp');
+    if (totExpEl) totExpEl.textContent = '৳ ' + formatCurrency(shownExp);
+}
+
 // Reports Loader
 function loadReports() {
-    const { startDate, endDate } = getReportDateRange();
-    let totalInc = 0, totalExp = 0;
+    const { startDate, endDate, periodLabel } = getReportDateRange();
+    const periodBadge = document.getElementById('rptActivePeriodBadge');
+    if (periodBadge) {
+        const span = periodBadge.querySelector('span');
+        if (span) span.textContent = periodLabel || 'চলতি মাস';
+    }
+
+    let totalInc = 0, totalExp = 0, prevInc = 0, prevExp = 0;
     let bankBal = parseFloat(state.settings.initial_bank_balance || 0);
     const breakdown = {};
     let totalSamajChanda = 0;
+    const periodTxs = [];
 
     state.transactions.forEach(tx => {
         const txDate = tx.date;
@@ -3868,15 +3978,34 @@ function loadReports() {
             }
         }
 
+        if (txDate < startDate) {
+            if (tx.transaction_type === 'INCOME') prevInc += val;
+            else if (tx.transaction_type === 'EXPENSE') prevExp += val;
+            return;
+        }
+
         const inPeriod = (txDate >= startDate && txDate <= endDate);
         if (!inPeriod) return;
 
+        const methodLabel = pm === 'BANK' ? 'ব্যাংক' : 'নগদ';
+
         if (tx.transaction_type === 'INCOME') {
             totalInc += val;
-            const isMemberChanda = (tx.member_id && state.members.some(m => m.id === tx.member_id)) || 
-                                   tx.category === 'সদস্য চাঁদা' || 
-                                   tx.category === 'মাসিক চাঁদা' || 
+            const isMemberChanda = (tx.member_id && state.members.some(m => m.id === tx.member_id)) ||
+                                   tx.category === 'সদস্য চাঁদা' ||
+                                   tx.category === 'মাসিক চাঁদা' ||
                                    tx.is_member_fee;
+            const catLabel = CATEGORIES_BN[tx.category] || tx.category || 'অন্যান্য আয়';
+            const title = tx.description || tx.donor_name || catLabel;
+            periodTxs.push({
+                date: txDate,
+                title,
+                category: isMemberChanda ? 'সদস্য চাঁদা' : catLabel,
+                mode: methodLabel,
+                type: 'INCOME',
+                amount: val,
+                isMemberChanda: !!isMemberChanda
+            });
             if (isMemberChanda) {
                 totalSamajChanda += val;
             } else {
@@ -3887,6 +4016,17 @@ function loadReports() {
         } else if (tx.transaction_type === 'EXPENSE') {
             totalExp += val;
             const key = tx.category || 'other';
+            const catLabel = CATEGORIES_BN[key] || key || 'অন্যান্য ব্যয়';
+            const title = tx.description || catLabel;
+            periodTxs.push({
+                date: txDate,
+                title,
+                category: catLabel,
+                mode: methodLabel,
+                type: 'EXPENSE',
+                amount: val,
+                isMemberChanda: false
+            });
             if (!breakdown[key]) breakdown[key] = { amount: 0, type: 'EXPENSE' };
             breakdown[key].amount += val;
         }
@@ -3897,32 +4037,56 @@ function loadReports() {
     }
 
     const net = totalInc - totalExp;
+    const prevBal = parseFloat(state.settings.initial_bank_balance || 0) + parseFloat(state.settings.initial_cash_balance || 0) + prevInc - prevExp;
+    const closingBal = prevBal + net;
+
     document.getElementById('reportTotalIncome').innerText = formatCurrency(totalInc);
     document.getElementById('reportTotalExpense').innerText = formatCurrency(totalExp);
     const bankEl = document.getElementById('reportBankBalance');
     if (bankEl) bankEl.innerText = formatCurrency(Math.max(0, bankBal));
     const netEl = document.getElementById('reportNetBalance');
-    if (netEl) { 
-        netEl.innerText = (net >= 0 ? '+' : '-') + 'টাকা ' + formatCurrency(Math.abs(net)); 
-        netEl.style.color = net >= 0 ? '#4a148c' : '#b71c1c'; 
+    if (netEl) {
+        netEl.innerText = (net >= 0 ? '+' : '-') + '৳ ' + formatCurrency(Math.abs(net));
+        netEl.style.color = net >= 0 ? '#0b4528' : '#b91c1c';
     }
 
     const incList = document.getElementById('categoryBreakdownIncomeList');
     const expList = document.getElementById('categoryBreakdownExpenseList');
     if (incList && expList) {
-        incList.innerHTML = ''; expList.innerHTML = '';
-        let hasInc = false, hasExp = false;
-        Object.keys(breakdown).sort((a,b) => breakdown[b].amount - breakdown[a].amount).forEach(cat => {
-            const data = breakdown[cat];
-            const row = document.createElement('div');
-            row.className = 'summary-item'; row.style.marginBottom = '6px';
-            row.innerHTML = `<span style="font-size:11px;">${CATEGORIES_BN[cat] || cat}</span><span style="font-size:11px;font-weight:700;color:${data.type==='INCOME'?'#2e7d32':'var(--danger-color)'};">${data.type==='INCOME'?'+':'-'}৳ ${formatCurrency(data.amount)}</span>`;
-            if (data.type === 'INCOME') { incList.appendChild(row); hasInc = true; }
-            else { expList.appendChild(row); hasExp = true; }
-        });
-        if (!hasInc) incList.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:10px;font-size:11px;">কোনো আয় নেই</div>';
-        if (!hasExp) expList.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:10px;font-size:11px;">কোনো ব্যয় নেই</div>';
+        const sorted = Object.keys(breakdown).sort((a, b) => breakdown[b].amount - breakdown[a].amount);
+        const incItems = sorted.filter(k => breakdown[k].type === 'INCOME');
+        const expItems = sorted.filter(k => breakdown[k].type === 'EXPENSE');
+
+        const incCountEl = document.getElementById('rptIncCount');
+        const expCountEl = document.getElementById('rptExpCount');
+        if (incCountEl) incCountEl.textContent = englishToBanglaNum(incItems.length.toString()) + 'টি খাত';
+        if (expCountEl) expCountEl.textContent = englishToBanglaNum(expItems.length.toString()) + 'টি খাত';
+
+        const incTotEl = document.getElementById('categoryBreakdownIncomeTotal');
+        const expTotEl = document.getElementById('categoryBreakdownExpenseTotal');
+        if (incTotEl) incTotEl.textContent = '৳ ' + formatCurrency(totalInc);
+        if (expTotEl) expTotEl.textContent = '৳ ' + formatCurrency(totalExp);
+
+        const buildRows = (items, total, isInc) => {
+            if (!items.length) {
+                return `<tr><td colspan="4" class="rpt-empty-cell">${isInc ? 'কোনো আয়ের তথ্য নেই' : 'কোনো ব্যয়ের তথ্য নেই'}</td></tr>`;
+            }
+            return items.map((cat, idx) => {
+                const amt = breakdown[cat].amount;
+                const pct = total > 0 ? (amt / total) * 100 : 0;
+                const pctStr = englishToBanglaNum(pct.toFixed(pct >= 10 || pct === 0 ? 0 : 1)) + '%';
+                const sl = englishToBanglaNum(String(idx + 1).padStart(2, '0'));
+                const label = escapeRptHtml(CATEGORIES_BN[cat] || cat);
+                return `<tr><td class="col-sl">${sl}</td><td class="col-desc"><div class="rpt-cat-name">${label}</div><div class="rpt-mini-track"><div class="rpt-mini-fill ${isInc ? 'inc' : 'exp'}" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div></td><td class="col-pct">${pctStr}</td><td class="col-amt ${isInc ? 'rpt-amt-inc' : 'rpt-amt-exp'}">${isInc ? '+' : '-'}৳ ${formatCurrency(amt)}</td></tr>`;
+            }).join('');
+        };
+
+        incList.innerHTML = buildRows(incItems, totalInc, true);
+        expList.innerHTML = buildRows(expItems, totalExp, false);
     }
+
+    lastReportContext = { startDate, endDate, periodTxs, samajChandaTotal: totalSamajChanda, totalInc, totalExp, prevBal, net, closingBal };
+    renderReportLedgerTable();
 }
 
 // Universal Professional Pad Header Generator for All Reports
