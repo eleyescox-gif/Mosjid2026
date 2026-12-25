@@ -3331,3 +3331,68 @@ textarea:focus-visible {
         border-color: #86efac;
     }
 }
+
+
+/* =====================================================================
+   v14: ULTRA-CLEAN UNIFORM PC SIDEBAR (no special border, no footer box)
+   ===================================================================== */
+@media (min-width: 900px) {
+    /* Make লেনদেন এন্ট্রি look identical to every other sidebar item (no extra border/bg!) */
+    .nav-item.fab-item {
+        margin: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .nav-item.fab-item:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #ffffff !important;
+    }
+
+    .nav-item.fab-item.active {
+        background: #ffffff !important;
+        color: #0b4528 !important;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18) !important;
+    }
+
+    .fab-btn {
+        width: 20px !important;
+        height: 20px !important;
+        font-size: 16px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* Hide bottom sidebar-footer box (role & logout already sit in top header) */
+    .sidebar-footer {
+        display: none !important;
+    }
+
+    /* Subtle hairline dividers + clean rhythm between sidebar sections */
+    .sidebar-section-label {
+        margin-top: 10px !important;
+        padding: 12px 12px 5px 12px !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sidebar-brand + .sidebar-section-label {
+        border-top: none !important;
+        margin-top: 2px !important;
+        padding-top: 6px !important;
+    }
+
+    .bottom-nav .nav-item {
+        padding: 10px 14px !important;
+        gap: 12px !important;
+        min-height: 40px;
+    }
+
+    .bottom-nav .nav-item i {
+        width: 20px !important;
+        flex-shrink: 0 !important;
+        text-align: center !important;
+    }
+}
