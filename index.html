@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2026.12.26.10">
+    <link rel="stylesheet" href="style.css?v=2026.12.26.11">
     <!-- SheetJS for Excel Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -402,26 +402,18 @@
             <!-- ================== 4. REPORTS VIEW ================== -->
             <section id="reports-view" class="app-view">
 
-                <!-- Professional Page Header Bar -->
-                <div class="rpt-page-header">
+                <!-- Unified Single-Row Report Header: Title + Period Tabs + Date Filters -->
+                <div class="rpt-page-header rpt-unified-header">
                     <div class="rpt-ph-left">
                         <div class="rpt-ph-icon">
                             <i class="fa-solid fa-file-invoice-dollar"></i>
                         </div>
                         <div class="rpt-ph-title-wrap">
                             <h2>আর্থিক বিবরণী ও খতিয়ান</h2>
-                            <p>নির্বাচিত সময়কালের আয়-ব্যয় সারসংক্ষেপ, খাতভিত্তিক বিশ্লেষণ ও বিস্তারিত লেনদেন টেবল</p>
+                            <p>আয়-ব্যয় সারসংক্ষেপ ও খতিয়ান</p>
                         </div>
                     </div>
-                    <div class="rpt-ph-right">
-                        <span class="rpt-period-badge" id="rptActivePeriodBadge">
-                            <i class="fa-regular fa-calendar"></i> <span>চলতি মাস</span>
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Unified Toolbar Card: Report Type Tabs + Period Controls -->
-                <div class="rpt-toolbar-card">
+                    <div class="rpt-unified-controls">
                     <!-- Report Type Tabs -->
                     <div class="rpt-tab-bar" role="tablist" aria-label="বিবরণীর সময়কাল">
                         <button type="button" id="rpt-tab-monthly" class="rpt-tab-btn active" onclick="switchReportTab('monthly')">মাসিক</button>
@@ -509,6 +501,7 @@
                                 <input type="date" id="reportCustomEndDate" class="form-control" onchange="loadReports()">
                             </div>
                         </div>
+                    </div>
                     </div>
                 </div>
 

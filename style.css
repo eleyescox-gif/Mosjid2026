@@ -4591,3 +4591,94 @@ textarea:focus-visible {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 }
+
+
+/* =====================================================================
+   v18: UNIFIED SINGLE-BAR HEADER FOR REPORTS (TITLE + TABS + FILTERS)
+   ===================================================================== */
+
+.rpt-unified-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.rpt-unified-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+@media (min-width: 900px) {
+    .rpt-unified-header {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 14px 18px !important;
+        padding: 14px 18px !important;
+        margin-bottom: 18px !important;
+    }
+
+    .rpt-unified-header .rpt-ph-left {
+        flex-shrink: 0;
+    }
+
+    .rpt-unified-header .rpt-ph-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 17px;
+    }
+
+    .rpt-unified-header .rpt-ph-title-wrap h2 {
+        font-size: 16.5px;
+        white-space: nowrap;
+    }
+
+    .rpt-unified-header .rpt-ph-title-wrap p {
+        font-size: 11.5px;
+        white-space: nowrap;
+    }
+
+    .rpt-unified-controls {
+        flex: 1 1 auto;
+        width: auto;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+    }
+
+    .rpt-unified-controls .rpt-tab-bar {
+        flex: 0 0 auto;
+    }
+
+    .rpt-unified-controls .rpt-tab-btn {
+        padding: 8px 13px;
+        font-size: 12.5px;
+    }
+
+    .rpt-unified-controls .rpt-controls-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+    }
+
+    .rpt-unified-controls .rpt-ctrl-group .form-control {
+        min-width: 118px;
+        padding: 8px 10px;
+        min-height: 38px;
+        font-size: 12.5px;
+    }
+
+    .rpt-unified-controls .rpt-ctrl-custom {
+        align-items: flex-end;
+    }
+
+    .rpt-unified-controls .rpt-ctrl-custom .form-control {
+        min-width: 140px;
+    }
+}
