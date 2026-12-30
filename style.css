@@ -74,18 +74,18 @@ body {
     background-color: var(--bg-color);
 }
 
-/* Tablets / Wide touch devices: clean centered full-height column, NO fake bezel */
-@media (min-width: 520px) {
+/* Tablets / Landscape phones (520px–1023px): clean full-width fluid mobile layout (no floating 520px column) */
+@media (min-width: 520px) and (max-width: 1023px) {
     .app-container {
-        max-width: 520px;
-        box-shadow: 0 0 36px rgba(0, 0, 0, 0.12);
+        max-width: 100%;
+        box-shadow: none;
     }
     .bottom-nav {
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
+        left: 0;
+        right: 0;
+        transform: none;
         width: 100%;
-        max-width: 520px;
+        max-width: 100%;
     }
 }
 
@@ -95,8 +95,8 @@ body {
     display: none;
 }
 
-/* Desktop Web Dashboard Layout (PC / Laptop >= 900px) — replaces fake phone bezel completely */
-@media (min-width: 900px) {
+/* Desktop Web Dashboard Layout (PC / Laptop >= 1024px) — replaces fake phone bezel completely */
+@media (min-width: 1024px) {
     html, body {
         background-color: #eef2f1 !important;
         overflow: hidden !important;
@@ -581,7 +581,7 @@ body {
 }
 
 /* Mobile dark-green header subtitle stays crisp white */
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
     .app-header .subtitle {
         color: rgba(255, 255, 255, 0.92);
     }
@@ -2033,7 +2033,7 @@ textarea.form-control {
     color: #1565c0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .mobile-only-section-header {
         display: none !important;
     }
@@ -2378,8 +2378,8 @@ textarea.form-control {
     }
 }
 
-/* Mid-size laptops (900px–1199px): clean 2x2 KPI & single-column workspace */
-@media (min-width: 900px) and (max-width: 1199px) {
+/* Mid-size laptops (1024px–1199px): clean 2x2 KPI & single-column workspace */
+@media (min-width: 1024px) and (max-width: 1199px) {
     .dashboard-kpi-grid {
         grid-template-columns: 1fr;
     }
@@ -2525,7 +2525,7 @@ textarea:focus-visible {
     font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* Split-Screen Executive Login on PC */
     .login-overlay {
         background: radial-gradient(circle at 15% 20%, #146c43 0%, #0b4528 45%, #052616 100%) !important;
@@ -2684,8 +2684,8 @@ textarea:focus-visible {
     }
 }
 
-/* Compact sidebar on medium laptops (900px–1199px) for extra workspace width */
-@media (min-width: 900px) and (max-width: 1199px) {
+/* Compact sidebar on medium laptops (1024px–1199px) for extra workspace width */
+@media (min-width: 1024px) and (max-width: 1199px) {
     .bottom-nav {
         width: 216px !important;
         max-width: 216px !important;
@@ -2762,7 +2762,7 @@ textarea:focus-visible {
     font-weight: 600;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* Remove redundant bulky green profile banner on PC (top header already shows mosque & role!) */
     #profile-view .profile-header {
         display: none !important;
@@ -2900,7 +2900,7 @@ textarea:focus-visible {
     }
 }
 
-@media (min-width: 900px) and (max-width: 1199px) {
+@media (min-width: 1024px) and (max-width: 1199px) {
     .admin-cards-grid.masonry-all {
         column-count: 1 !important;
     }
@@ -2911,7 +2911,7 @@ textarea:focus-visible {
    ERP SECTION-WISE SIDEBAR, ANALYTICS BARS & BANK HISTORY (v11)
    ===================================================================== */
 
-/* Hide PC-only ERP sidebar elements & analytics bars on mobile (< 900px) */
+/* Hide PC-only ERP sidebar elements & analytics bars on mobile (< 1024px) */
 .desktop-only-nav,
 .sidebar-section-label,
 .sidebar-footer,
@@ -3004,7 +3004,7 @@ textarea:focus-visible {
 .bt-hi-amt.bt-badge-deposit { color: #166534; }
 .bt-hi-amt.bt-badge-withdraw { color: #0369a1; }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* Scrollable, spacious ERP sidebar with grouped headings */
     .bottom-nav {
         overflow-y: auto !important;
@@ -3215,7 +3215,7 @@ textarea:focus-visible {
     flex-shrink: 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* v16: #adminSettingsTabs is now the unique 4-box Settings Hub (visibility controlled by JS) */
     .admin-settings-tabs {
         display: none !important;
@@ -3335,7 +3335,7 @@ textarea:focus-visible {
 /* =====================================================================
    v14: ULTRA-CLEAN UNIFORM PC SIDEBAR (no special border, no footer box)
    ===================================================================== */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* Make লেনদেন এন্ট্রি look identical to every other sidebar item (no extra border/bg!) */
     .nav-item.fab-item {
         margin: 0 !important;
@@ -4170,8 +4170,8 @@ textarea:focus-visible {
     }
 }
 
-/* Executive Desktop (>= 900px) layout for Reports & Statement Modal */
-@media (min-width: 900px) {
+/* Executive Desktop (>= 1024px) layout for Reports & Statement Modal */
+@media (min-width: 1024px) {
     #reports-view {
         max-width: 1360px !important;
     }
@@ -4422,7 +4422,7 @@ textarea:focus-visible {
 }
 
 /* Ensure #adminSettingsTabs is NOT hidden on PC anymore (since sidebar duplicates are removed!) */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     #adminSettingsTabs.settings-hub-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4476,13 +4476,13 @@ textarea:focus-visible {
    v17: CLEAN PC DASHBOARD — HIDE QUICK TOOLBAR + 6 UNIFIED WHITE KPI CARDS
    ===================================================================== */
 
-/* Keep mobile (< 900px) hero balance card visually identical */
+/* Keep mobile (< 1024px) hero balance card visually identical */
 .fund-kpi-icon,
 .fund-kpi-sub {
     display: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     /* Hide the top Dashboard Overview / Quick Actions toolbar bar (marked with red X) */
     #dashboard-view .desktop-quick-actions {
         display: none !important;
@@ -4585,8 +4585,8 @@ textarea:focus-visible {
     }
 }
 
-/* Medium laptops (900px–1080px): clean 2x3 balanced KPI grid */
-@media (min-width: 900px) and (max-width: 1080px) {
+/* Medium laptops (1024px–1080px): clean 2x3 balanced KPI grid */
+@media (min-width: 1024px) and (max-width: 1140px) {
     #dashboard-view .dashboard-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
@@ -4611,7 +4611,7 @@ textarea:focus-visible {
     width: 100%;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .rpt-unified-header {
         flex-direction: row !important;
         align-items: center !important;
@@ -4687,7 +4687,7 @@ textarea:focus-visible {
 /* =====================================================================
    v19: MOBILE BOTTOM NAV — SUBTLE POPUP ONLY ON ACTIVE TAB
    ===================================================================== */
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
     .bottom-nav {
         overflow: visible !important;
         background: rgba(255, 255, 255, 0.98) !important;
@@ -4795,8 +4795,17 @@ textarea:focus-visible {
     }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .mobile-only-nav-label {
         display: none !important;
     }
+}
+
+
+/* =====================================================================
+   v21: VIEWPORT & LAYOUT STABILITY GUARD (prevent mobile/web jumping)
+   ===================================================================== */
+html, body {
+    overflow-x: hidden;
+    width: 100%;
 }

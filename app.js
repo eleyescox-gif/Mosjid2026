@@ -393,7 +393,9 @@ function processAdvanceDeductions(preferredReceiptNo, paymentDate) {
                 sub.due_amount = fee - sub.amount_paid;
                 sub.status = sub.due_amount <= 0 ? 'Paid' : 'Partial';
                 sub.last_payment_date = paymentDate || (now.toISOString().split('T')[0]);
-                sub.receipt_no = (preferredReceiptNo && member.id === state.activeMemberId) ? preferredReceiptNo : (sub.receipt_no || 'ADVANCE');
+                const _advMeta = (typeof getLatestAdvanceTxMeta === 'function') ? getLatestAdvanceTxMeta(member.id) : { receipt_no: '', collector: '' };
+                sub.receipt_no = (preferredReceiptNo && member.id === state.activeMemberId) ? preferredReceiptNo : (sub.receipt_no || _advMeta.receipt_no || 'ADVANCE');
+                if (!sub.collector && _advMeta.collector) sub.collector = _advMeta.collector;
                 advance -= deductAmount;
                 stateChanged = true;
             }
@@ -5663,6 +5665,314 @@ function clearAdminMemberSelection() {
     document.getElementById('adminMemberSearchInput').value = '';
 }
 
+function formatKhataCollectorBN(raw) {
+    if (!raw) return '';
+    const v = String(raw).trim();
+    const map = {
+        cashier: 'ক্যাশিয়ার',
+        admin: 'এডমিন',
+        secretary: 'সম্পাদক',
+        president: 'সভাপতি',
+        member: 'সদস্য'
+    };
+    return map[v.toLowerCase()] || v;
+}
+
+function getLatestAdvanceTxMeta(memberId) {
+    const txs = (state.transactions || [])
+        .filter(t => t && t.member_id === memberId && t.transaction_type === 'INCOME')
+        .sort((a, b) => {
+            const da = String(a.date || '');
+            const db = String(b.date || '');
+            if (db !== da) return db.localeCompare(da);
+            return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        });
+    const advTx = txs.find(t => (t.description && t.description.includes('অগ্রিম')) || t.receipt_no) || txs[0];
+    if (!advTx) return { receipt_no: '', collector: '', date: '' };
+    return {
+        receipt_no: advTx.receipt_no ? String(advTx.receipt_no) : '',
+        collector: formatKhataCollectorBN(advTx.created_by || advTx.collected_by || ''),
+        date: advTx.date || ''
+    };
+}
+
+function getKhataPrintCSS(multiPage) {
+    return [
+        '* { margin: 0; padding: 0; box-sizing: border-box; }',
+        'body { font-family: "Hind Siliguri", "Noto Sans Bengali", "SolaimanLipi", Arial, sans-serif; font-size: 11.5px; color: #000; background: #fff; }',
+        '@page { size: A4 portrait; margin: 12mm 1in 14mm 1in; }',
+        getPadCSS(),
+        '.official-pad-header { margin-bottom: 8px; }',
+        '.pad-top-row { min-height: 62px; padding-bottom: 4px; }',
+        '.pad-logo-wrapper { width: 58px; height: 58px; }',
+        '.pad-title-wrapper { padding: 0 92px; }',
+        '.pad-institution-name { font-size: 20px; }',
+        '.pad-subtitle-info { font-size: 11px; }',
+        '.pad-subbar-row { font-size: 11px; margin-bottom: 8px; }',
+        '.pad-report-title-wrapper { margin-bottom: 9px; }',
+        '.pad-report-main-title { font-size: 14px; padding: 2px 16px; }',
+        '.pad-report-period { font-size: 11.5px; margin-top: 2px; }',
+        '.khata-page { width: 100%; padding: 0;' + (multiPage ? ' page-break-after: always;' : '') + ' }',
+        '.khata-page:last-child { page-break-after: auto; }',
+        'table.khata-table { width: 100%; border-collapse: collapse; table-layout: fixed; }',
+        'table.khata-table th, table.khata-table td { border: 1px solid #000; padding: 4px 3px; font-size: 11px; line-height: 1.25; text-align: center; vertical-align: middle; word-wrap: break-word; }',
+        'table.khata-table thead tr { background-color: #d6e4d6; }',
+        'table.khata-table th { font-size: 11px; font-weight: 700; }',
+        'table.khata-table tbody tr:nth-child(even) { background-color: #f9f9f9; }',
+        '.khata-footer { margin-top: 12px; font-size: 11.5px; line-height: 1.6; border-top: 1px dashed #888; padding-top: 7px; }',
+        '.khata-signatures { display: flex; justify-content: space-between; margin-top: 34px; font-weight: bold; font-size: 11.5px; }',
+        '.khata-sig-line { border-top: 1px solid #000; padding-top: 4px; width: 128px; text-align: center; }',
+        '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }'
+    ].join('\n');
+}
+
+function buildMemberKhataHTML(member, selectedYear) {
+    const months = ['জানুয়ারি', 'ফেব্রুয়ারী', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+
+    const realIndex = state.members.findIndex(m => m.id === member.id) + 1;
+    const memberNum = englishToBanglaNum(String(realIndex).padStart(2, '0'));
+    const baseFee = member.member_type === 'Free' ? 0 : (parseFloat(member.monthly_fee) || 0);
+
+    const joinParts = (member.join_date || '2025-01-01').split('-');
+    const joinYear = parseInt(joinParts[0]) || 2025;
+    const joinMonth = parseInt(joinParts[1]) || 1;
+
+    // 1. Opening arrears prior to selectedYear (from joinYear up to selectedYear-1)
+    let runningArrear = parseFloat(member.opening_arrears || 0);
+    if (joinYear < selectedYear) {
+        for (let y = joinYear; y < selectedYear; y++) {
+            const sM = y === joinYear ? joinMonth : 1;
+            for (let m = sM; m <= 12; m++) {
+                const subPrev = state.subscriptions.find(s => s.member_id === member.id && s.year === y && s.month === m);
+                const paidPrev = subPrev ? parseFloat(subPrev.amount_paid || 0) : 0;
+                runningArrear = (runningArrear + baseFee) - paidPrev;
+            }
+        }
+    }
+
+    const isFutureYear = selectedYear > currentYear;
+    const isPastYear = selectedYear < currentYear;
+    const initialBokiaForYear = member.member_type === 'Free' ? 0 : Math.max(0, runningArrear);
+
+    // 2. Virtual advance projection pool (READ-ONLY — never mutates state/RTDB!)
+    let virtualAdvance = member.member_type === 'Free' ? 0 : Math.max(0, parseFloat(member.advance_balance || 0));
+    const advMeta = getLatestAdvanceTxMeta(member.id);
+
+    // Consume intervening future years if selectedYear is more than 1 year ahead (e.g., 2028 printed in Dec 2026)
+    if (isFutureYear && virtualAdvance > 0) {
+        for (let y = currentYear; y < selectedYear && virtualAdvance > 0; y++) {
+            const sM = y === currentYear ? currentMonth + 1 : 1;
+            for (let m = sM; m <= 12 && virtualAdvance > 0; m++) {
+                const beforeJoin = (y < joinYear) || (y === joinYear && m < joinMonth);
+                if (beforeJoin) continue;
+                const subMid = state.subscriptions.find(s => s.member_id === member.id && s.year === y && s.month === m);
+                const paidMid = subMid ? parseFloat(subMid.amount_paid || 0) : 0;
+                const remMid = Math.max(0, baseFee - paidMid);
+                if (remMid > 0) {
+                    virtualAdvance = Math.max(0, parseFloat((virtualAdvance - Math.min(virtualAdvance, remMid)).toFixed(2)));
+                }
+            }
+        }
+    }
+
+    let tableRows = '';
+    let totalMonthlyFeeSum = 0;
+    let totalClaimSum = 0;
+    let totalPaidSum = 0;
+    let totalRemainingDueSum = 0;
+    let futureAdvancePaidSum = 0;
+
+    months.forEach((monthName, index) => {
+        const mNum = index + 1;
+        const isFutureMonth = isFutureYear || (selectedYear === currentYear && mNum > currentMonth);
+        const isBeforeJoin = (selectedYear === joinYear && mNum < joinMonth) || (selectedYear < joinYear);
+        const sub = state.subscriptions.find(s => s.member_id === member.id && s.year === selectedYear && s.month === mNum);
+
+        let paid = sub ? parseFloat(sub.amount_paid || 0) : 0;
+        let receiptNo = sub && sub.receipt_no ? englishToBanglaNum(String(sub.receipt_no)) : '';
+        if (receiptNo.toUpperCase() === 'ADVANCE' && advMeta.receipt_no) {
+            receiptNo = englishToBanglaNum(advMeta.receipt_no);
+        }
+
+        let collector = sub && sub.collector ? formatKhataCollectorBN(sub.collector) : '';
+        if (!collector && sub && sub.last_payment_date) {
+            const matchingTx = state.transactions.find(t => t.member_id === member.id && t.date === sub.last_payment_date);
+            if (matchingTx) collector = formatKhataCollectorBN(matchingTx.created_by || matchingTx.collected_by || '');
+        }
+
+        let projectedThisMonth = false;
+        if (isFutureMonth && !isBeforeJoin && member.member_type !== 'Free' && virtualAdvance > 0 && baseFee > 0) {
+            const needed = Math.max(0, baseFee - paid);
+            if (needed > 0) {
+                const alloc = Math.min(virtualAdvance, needed);
+                paid = parseFloat((paid + alloc).toFixed(2));
+                virtualAdvance = parseFloat((virtualAdvance - alloc).toFixed(2));
+                projectedThisMonth = true;
+                if (!receiptNo && advMeta.receipt_no) receiptNo = englishToBanglaNum(advMeta.receipt_no);
+                if (!collector && advMeta.collector) collector = advMeta.collector;
+            }
+        }
+
+        if (!receiptNo && paid > 0 && projectedThisMonth && advMeta.receipt_no) {
+            receiptNo = englishToBanglaNum(advMeta.receipt_no);
+        }
+        if (!receiptNo && sub && sub.status === 'Paid') receiptNo = '—';
+
+        let currentMonthBokia = 0;
+        let rowFee = 0;
+        let totalClaim = 0;
+        let remainingDueText = '—';
+
+        if (isBeforeJoin) {
+            remainingDueText = '—';
+        } else if (isFutureMonth) {
+            const isJanFuture = (isFutureYear && mNum === 1 && member.member_type !== 'Free');
+            if (isJanFuture) {
+                // Requirement 2: Carryover Bokia + Jan Monthly Fee = Total Claim (e.g. 200 + 150 = 350; 650 + 150 = 800)
+                currentMonthBokia = initialBokiaForYear;
+                rowFee = baseFee;
+                totalClaim = currentMonthBokia + rowFee;
+                totalMonthlyFeeSum += rowFee;
+                totalClaimSum += totalClaim;
+
+                if (paid > 0) {
+                    const janRem = Math.max(0, totalClaim - paid);
+                    remainingDueText = janRem > 0
+                        ? '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(janRem.toFixed(0)) + '</span>'
+                        : '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+                    totalPaidSum += paid;
+                    futureAdvancePaidSum += paid;
+                } else {
+                    // User comment: "শুধু মোট দাবির ঘরে দেখাবে" — keep মোট বাকী blank when unpaid!
+                    remainingDueText = '—';
+                }
+            } else if (paid > 0) {
+                rowFee = baseFee;
+                totalClaim = baseFee;
+                totalMonthlyFeeSum += rowFee;
+                totalClaimSum += totalClaim;
+                totalPaidSum += paid;
+                futureAdvancePaidSum += paid;
+                const advRem = Math.max(0, rowFee - paid);
+                remainingDueText = advRem > 0
+                    ? '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(advRem.toFixed(0)) + '</span>'
+                    : '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+            } else {
+                remainingDueText = '—';
+            }
+        } else {
+            rowFee = baseFee;
+            currentMonthBokia = Math.max(0, runningArrear);
+            totalClaim = Math.max(0, runningArrear + rowFee);
+            runningArrear = (runningArrear + rowFee) - paid;
+            const remainingDue = Math.max(0, runningArrear);
+
+            if (member.member_type === 'Free') {
+                remainingDueText = '<span style="color:#1565c0;font-weight:700;">মওকুফ</span>';
+            } else if (remainingDue > 0) {
+                remainingDueText = '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(remainingDue.toFixed(0)) + '</span>';
+            } else {
+                remainingDueText = '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+            }
+
+            totalMonthlyFeeSum += rowFee;
+            totalClaimSum += totalClaim;
+            totalPaidSum += paid;
+            totalRemainingDueSum = remainingDue;
+        }
+
+        const bokiaCellHtml = currentMonthBokia > 0
+            ? '<span style="color:#b71c1c;font-weight:700;">' + englishToBanglaNum(currentMonthBokia.toFixed(0)) + '</span>'
+            : '—';
+
+        // Image 3: Remove "(অগ্রিম)" suffix completely — clean month name only!
+        tableRows += '<tr>' +
+            '<td style="text-align:left;font-weight:700;padding-left:6px;">' + monthName + '</td>' +
+            '<td>' + bokiaCellHtml + '</td>' +
+            '<td>' + (rowFee > 0 ? englishToBanglaNum(rowFee.toFixed(0)) : (isFutureMonth ? '—' : '০')) + '</td>' +
+            '<td style="font-weight:' + (totalClaim > 0 ? '700' : '400') + ';">' + (totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : '—') + '</td>' +
+            '<td>' + (receiptNo || '—') + '</td>' +
+            '<td style="font-weight:' + (paid > 0 ? '700' : '400') + ';color:' + (paid > 0 ? '#1b5e20' : 'inherit') + ';">' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : '—') + '</td>' +
+            '<td>' + remainingDueText + '</td>' +
+            '<td style="font-size:10px;">' + (collector || '—') + '</td>' +
+            '</tr>';
+    });
+
+    // Future year carryover due check (for top status header)
+    if (isFutureYear && member.member_type !== 'Free') {
+        totalRemainingDueSum = Math.max(0, initialBokiaForYear - futureAdvancePaidSum);
+    }
+
+    const periodSubtitle = isFutureYear
+        ? 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি:'
+        : (isPastYear
+            ? 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বার্ষিক চূড়ান্ত)'
+            : 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বর্তমান মাস পর্যন্ত)');
+
+    // Image 3: Remove "(বছর শেষে)" — just "সর্ব মোট"
+    const totalRowLabel = isPastYear || isFutureYear ? 'সর্ব মোট' : 'সর্ব মোট (বর্তমান মাস পর্যন্ত)';
+    const totalBokiaCell = isFutureYear ? (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—') : (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—');
+
+    // Image 2: "অপরিশোধিত" ONLY at top header — NEVER in bottom total cell or footer!
+    const topStatusDisplay = member.member_type === 'Free'
+        ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
+        : (totalRemainingDueSum > 0
+            ? '<span style="color:#b71c1c;font-weight:800;">অপরিশোধিত (৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + ')</span>'
+            : '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>');
+
+    const totalDueCell = member.member_type === 'Free'
+        ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
+        : (totalRemainingDueSum > 0
+            ? '<span style="color:#b71c1c;font-weight:800;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
+            : (totalPaidSum > 0
+                ? '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>'
+                : '—'));
+
+    tableRows += '<tr style="font-weight:bold;background-color:#f0f4f1;border-top:2px solid #000;">' +
+        '<td style="text-align:left;padding-left:6px;">' + totalRowLabel + '</td>' +
+        '<td>' + totalBokiaCell + '</td>' +
+        '<td>' + (totalMonthlyFeeSum > 0 ? englishToBanglaNum(totalMonthlyFeeSum.toFixed(0)) : '—') + '</td>' +
+        '<td>' + (totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—') + '</td>' +
+        '<td></td>' +
+        '<td style="color:#1b5e20;">' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '—') + '</td>' +
+        '<td>' + totalDueCell + '</td>' +
+        '<td></td>' +
+        '</tr>';
+
+    const paidWordsRaw = totalPaidSum > 0 ? numberToBanglaWords(totalPaidSum) : 'শূন্য টাকা'; const paidWords = paidWordsRaw.includes('টাকা') ? paidWordsRaw : (paidWordsRaw + ' টাকা');
+    const memberNoBadge = '<span style="display:inline-block;font-weight:800;font-size:12px;border:1.5px solid #0f5132;padding:4px 10px;border-radius:6px;background:#f4faf6;color:#0f5132;white-space:nowrap;">সদস্য নং: ' + memberNum + '</span>';
+
+    return '<div class="khata-page">' +
+        getPadHeaderHTML('মাসিক চাঁদা আদায় বহি (খাতা)', periodSubtitle, 'আদায়-খাতা/' + englishToBanglaNum(selectedYear.toString()), '', memberNoBadge) +
+        '<div class="khata-top-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:bold;font-size:12px;background:#fdfdfd;padding:6px 10px;border:1px solid #ddd;border-radius:6px;">' +
+            '<div>নাম: <span style="font-weight:normal;margin-left:3px;">' + member.name + '</span></div>' +
+            '<div>মোবাইল: <span style="font-weight:normal;margin-left:3px;">' + (member.phone ? englishToBanglaNum(member.phone) : '—') + '</span></div>' +
+            '<div>বর্তমান স্থিতি: <span style="margin-left:3px;">' + topStatusDisplay + '</span></div>' +
+        '</div>' +
+        '<table class="khata-table"><thead><tr>' +
+            '<th style="width:13%;">মাস</th>' +
+            '<th style="width:11%;">বকেয়া</th>' +
+            '<th style="width:12%;">মাসিক চাঁদা</th>' +
+            '<th style="width:12%;">মোট দাবী</th>' +
+            '<th style="width:12%;">রশিদ নম্বর</th>' +
+            '<th style="width:13%;">মোট আদায়</th>' +
+            '<th style="width:15%;">মোট বাকী</th>' +
+            '<th style="width:12%;">আদায়কারী</th>' +
+        '</tr></thead><tbody>' + tableRows + '</tbody></table>' +
+        '<div class="khata-footer">' +
+            'উক্ত সদস্য থেকে ' + englishToBanglaNum(selectedYear.toString()) + ' সালে সর্ব মোট ' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '০') + ' টাকা গ্রহণ করা হয়েছে। (কথায়: ' + paidWords + ')' +
+        '</div>' +
+        '<div class="khata-signatures">' +
+            '<div class="khata-sig-line">কোষাধ্যক্ষ</div>' +
+            '<div class="khata-sig-line">সাধারণ সম্পাদক</div>' +
+            '<div class="khata-sig-line">সভাপতি</div>' +
+        '</div>' +
+        '</div>';
+}
+
 function generateSingleMemberKhata() {
     var memberId = document.getElementById('adminSelectedMemberId').value;
     if (!memberId) {
@@ -5678,213 +5988,18 @@ function generateSingleMemberKhata() {
 
     var yearSelect = document.getElementById('adminIndividualYearSelect');
     var selectedYear = parseInt(yearSelect.value) || new Date().getFullYear();
+    var memberHtml = buildMemberKhataHTML(member, selectedYear);
 
-    // Use generateAllMembersKhata logic but for a single member
-    var months = ['জানুয়ারি', 'ফেব্রুয়ারী', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-    var now = new Date();
-    var currentYear = now.getFullYear();
-    var currentMonth = now.getMonth() + 1;
-
-    var realIndex = state.members.findIndex(function(m) { return m.id === member.id; }) + 1;
-    var memberNum = englishToBanglaNum(String(realIndex).padStart(2, '0'));
-
-    var tableRows = '';
-    var totalMonthlyFeeSum = 0;
-    var totalClaimSum = 0;
-    var totalPaidSum = 0;
-    var totalRemainingDueSum = 0;
-
-    // Opening arrears computation prior to selectedYear
-    var runningArrear = parseFloat(member.opening_arrears || 0);
-    var joinParts = (member.join_date || '2025-01-01').split('-');
-    var joinYear = parseInt(joinParts[0]) || 2025;
-    var joinMonth = parseInt(joinParts[1]) || 1;
-
-    if (joinYear < selectedYear) {
-        for (var y = joinYear; y < selectedYear; y++) {
-            var sM = y === joinYear ? joinMonth : 1;
-            for (var m = sM; m <= 12; m++) {
-                var sub = state.subscriptions.find(function(s) { return s.member_id === member.id && s.year === y && s.month === m; });
-                var fee = member.member_type === 'Free' ? 0 : (parseFloat(member.monthly_fee) || 0);
-                var paid = sub ? parseFloat(sub.amount_paid || 0) : 0;
-                runningArrear = (runningArrear + fee) - paid;
-            }
-        }
-    }
-
-    var isFutureYear = selectedYear > currentYear;
-    var isPastYear = selectedYear < currentYear;
-    var initialBokiaForYear = member.member_type === 'Free' ? 0 : Math.max(0, runningArrear);
-    var futureAdvancePaidSum = 0;
-
-    months.forEach(function(monthName, index) {
-        var mNum = index + 1;
-        var isFutureMonth = isFutureYear || (selectedYear === currentYear && mNum > currentMonth);
-        var isBeforeJoin = (selectedYear === joinYear && mNum < joinMonth) || (selectedYear < joinYear);
-        var sub = state.subscriptions.find(function(s) { return s.member_id === member.id && s.year === selectedYear && s.month === mNum; });
-
-        var monthlyFee = (member.member_type === 'Free' || isBeforeJoin) ? 0 : (parseFloat(member.monthly_fee) || 0);
-        var paid = sub ? parseFloat(sub.amount_paid || 0) : 0;
-
-        var currentMonthBokia = 0;
-        var totalClaim = 0;
-        var remainingDue = 0;
-        var remainingDueText = '—';
-        var showJanCarryover = (mNum === 1 && initialBokiaForYear > 0 && member.member_type !== 'Free');
-        var receiptNo = sub && sub.receipt_no ? englishToBanglaNum(sub.receipt_no.toString()) : '';
-        if (!receiptNo && sub && sub.status === 'Paid') receiptNo = '—';
-
-        var collector = sub && sub.collector ? sub.collector : '';
-        if (!collector && sub && sub.last_payment_date) {
-            var matchingTx = state.transactions.find(function(t) { return t.member_id === member.id && t.date === sub.last_payment_date; });
-            if (matchingTx) collector = matchingTx.created_by || matchingTx.collected_by || '';
-        }
-
-        if (isBeforeJoin) {
-            remainingDueText = '—';
-        } else if (isFutureMonth) {
-            if (showJanCarryover) {
-                currentMonthBokia = initialBokiaForYear;
-            }
-            if (paid > 0) {
-                remainingDueText = '<span style="color: #1b5e20;">পরিশোধিত (অগ্রিম)</span>';
-                totalPaidSum += paid;
-                futureAdvancePaidSum += paid;
-            } else {
-                remainingDueText = '—';
-            }
-        } else {
-            currentMonthBokia = Math.max(0, runningArrear);
-            totalClaim = Math.max(0, runningArrear + monthlyFee);
-            runningArrear = (runningArrear + monthlyFee) - paid;
-            remainingDue = Math.max(0, runningArrear);
-
-            if (member.member_type === 'Free') {
-                remainingDueText = '<span style="color: #1565c0;">মওকুফ</span>';
-            } else if (remainingDue > 0) {
-                remainingDueText = '<span style="color: #b71c1c; font-weight: 700;">৳ ' + englishToBanglaNum(remainingDue.toFixed(0)) + '</span>';
-            } else {
-                remainingDueText = '<span style="color: #1b5e20; font-weight: 700;">পরিশোধিত</span>';
-            }
-
-            totalMonthlyFeeSum += monthlyFee;
-            totalClaimSum += totalClaim;
-            totalPaidSum += paid;
-            totalRemainingDueSum = remainingDue;
-        }
-
-        var bokiaCellHtml = (currentMonthBokia > 0 && (!isFutureMonth || showJanCarryover))
-            ? '<span style="color: #b71c1c; font-weight: 700;">' + englishToBanglaNum(currentMonthBokia.toFixed(0)) + '</span>'
-            : '—';
-
-        tableRows += '<tr style="' + (isFutureMonth ? 'background-color: #fafafa; color: #777;' : '') + '">' +
-            '<td style="text-align: left; font-weight: bold;">' + monthName + (isFutureMonth ? ' <small style="font-weight:normal;color:#999;">(অগ্রিম)</small>' : '') + '</td>' +
-            '<td>' + bokiaCellHtml + '</td>' +
-            '<td>' + (!isFutureMonth && monthlyFee > 0 ? englishToBanglaNum(monthlyFee.toFixed(0)) : (isFutureMonth ? '—' : '০')) + '</td>' +
-            '<td>' + (!isFutureMonth && totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : '—') + '</td>' +
-            '<td>' + (receiptNo || '—') + '</td>' +
-            '<td>' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : '—') + '</td>' +
-            '<td>' + remainingDueText + '</td>' +
-            '<td>' + (collector || '—') + '</td>' +
-            '</tr>';
-    });
-
-    // For a future year (e.g. 2027 printed in Dec 2026), preserve carryover arrears minus any advance paid for that year
-    if (isFutureYear && member.member_type !== 'Free') {
-        totalRemainingDueSum = Math.max(0, initialBokiaForYear - futureAdvancePaidSum);
-    }
-
-    var periodSubtitle = isFutureYear
-        ? 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (পূর্ববর্তী জেরসহ)'
-        : (isPastYear
-            ? 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বার্ষিক চূড়ান্ত)'
-            : 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বর্তমান মাস পর্যন্ত)');
-    var totalRowLabel = isFutureYear ? 'সর্ব মোট (বছর শেষে)' : (isPastYear ? 'সর্ব মোট (বছর শেষে)' : 'সর্ব মোট (বর্তমান মাস পর্যন্ত)');
-
-    // Total row: keep বকেয়া column clean (dash) on future year since carryover sits in January row; show অপরিশোধিত when due > 0
-    var totalBokiaCell = isFutureYear ? '—' : (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—');
-    var totalDueDisplay = member.member_type === 'Free'
-        ? '<span style="color: #1565c0; font-weight: 800;">মওকুফ</span>'
-        : (totalRemainingDueSum > 0
-            ? '<span style="color: #b71c1c; font-weight: 800;">অপরিশোধিত<br><small style="font-size:11px;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</small></span>'
-            : '<span style="color: #1b5e20; font-weight: 800;">পরিশোধিত</span>');
-    var topStatusDisplay = member.member_type === 'Free'
-        ? '<span style="color:#1565c0; font-weight: 800;">মওকুফ</span>'
-        : (totalRemainingDueSum > 0
-            ? '<span style="color:#b71c1c; font-weight: 800;">অপরিশোধিত (৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + ')</span>'
-            : '<span style="color:#1b5e20; font-weight: 800;">পরিশোধিত</span>');
-    var footerStatusDisplay = member.member_type === 'Free'
-        ? '<span style="color: #1565c0; font-weight: bold;">ফ্রি সদস্য (মওকুফ)।</span>'
-        : (totalRemainingDueSum > 0
-            ? '<span style="color: #b71c1c; font-weight: bold;">অপরিশোধিত — সর্বমোট বকেয়া পরিমাণ ৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
-            : '<span style="color: #1b5e20; font-weight: bold;">বর্তমান মাস পর্যন্ত সকল চাঁদা সফলভাবে পরিশোধিত হয়েছে।</span>');
-
-    tableRows += '<tr style="font-weight: bold; background-color: #f0f4f1; border-top: 2px solid #000;">' +
-        '<td style="text-align: left;">' + totalRowLabel + '</td>' +
-        '<td>' + totalBokiaCell + '</td>' +
-        '<td>' + (totalMonthlyFeeSum > 0 ? englishToBanglaNum(totalMonthlyFeeSum.toFixed(0)) : (isFutureYear ? '—' : '০')) + '</td>' +
-        '<td>' + (totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—') + '</td>' +
-        '<td></td>' +
-        '<td>' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : (isFutureYear ? '—' : '০')) + '</td>' +
-        '<td>' + totalDueDisplay + '</td>' +
-        '<td></td>' +
-        '</tr>';
-
-    var paidWords = totalPaidSum > 0 ? numberToBanglaWords(totalPaidSum) : 'শূন্য';
-    var memberNoBadge = '<span style="display:inline-block; font-weight: 800; font-size: 13px; border: 1.5px solid #0f5132; padding: 5px 12px; border-radius: 7px; background: #f4faf6; color: #0f5132; white-space: nowrap;">সদস্য নং: ' + memberNum + '</span>';
-
-    var memberHtml = '<div class="khata-page">' +
-        getPadHeaderHTML('মাসিক চাঁদা আদায় বহি (খাতা)', periodSubtitle, 'আদায়-খাতা/' + englishToBanglaNum(selectedYear.toString()), '', memberNoBadge) +
-        '<div class="khata-top-info" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: bold; font-size: 13.5px; background: #fdfdfd; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px;">' +
-            '<div>নাম: <span style="font-weight: normal; margin-left: 4px;">' + member.name + '</span></div>' +
-            '<div>মোবাইল: <span style="font-weight: normal; margin-left: 4px;">' + (member.phone ? englishToBanglaNum(member.phone) : '—') + '</span></div>' +
-            '<div>বর্তমান স্থিতি: <span style="margin-left: 4px;">' + topStatusDisplay + '</span></div>' +
-        '</div>' +
-        '<table><thead><tr>' +
-            '<th style="width: 15%;">মাস</th>' +
-            '<th style="width: 11%;">বকেয়া</th>' +
-            '<th style="width: 13%;">মাসিক চাঁদা</th>' +
-            '<th style="width: 12%;">মোট দাবী</th>' +
-            '<th style="width: 13%;">রশিদ নম্বর</th>' +
-            '<th style="width: 12%;">মোট আদায়</th>' +
-            '<th style="width: 14%;">মোট বাকী / স্থিতি</th>' +
-            '<th style="width: 10%;">আদায়কারী</th>' +
-        '</tr></thead><tbody>' + tableRows + '</tbody></table>' +
-        '<div class="khata-footer" style="margin-top: 20px; font-size: 13px; line-height: 1.8;">' +
-            'উক্ত সদস্য থেকে ' + englishToBanglaNum(selectedYear.toString()) + ' সালে সর্ব মোট ' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '০') + ' টাকা গ্রহণ করা হয়েছে। (কথায়: ' + paidWords + ' টাকা)<br>' +
-            '<strong>বর্তমান হিসাব স্থিতি:</strong> ' + footerStatusDisplay +
-        '</div>' +
-        '<div class="khata-signatures" style="display: flex; justify-content: space-between; margin-top: 40px; font-weight: bold; font-size: 13px;">' +
-            '<div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">কোষাধ্যক্ষ</div>' +
-            '<div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">সাধারণ সম্পাদক</div>' +
-            '<div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">সভাপতি</div>' +
-        '</div>' +
-        '</div>';
-
-    // Open print window
     var printWindow = window.open('', '_blank', 'width=900,height=700');
     if (!printWindow) {
         alert("পপ-আপ ব্লক করা আছে। অনুগ্রহ করে ব্রাউজারে এই সাইটের জন্য পপ-আপ অনুমতি দিন এবং আবার চেষ্টা করুন।");
         return;
     }
 
-    printWindow.document.write('<!DOCTYPE html>' +
-    '<html lang="bn"><head><meta charset="UTF-8">' +
-    '<title>' + member.name + ' - বাৎসরিক বিবরণী ' + englishToBanglaNum(selectedYear.toString()) + '</title>' +
-    '<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">' +
-    '<style>' +
-    '* { margin: 0; padding: 0; box-sizing: border-box; }' +
-    'body { font-family: "Hind Siliguri", "Noto Sans Bengali", "SolaimanLipi", Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }' +
-    '@page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }' +
-    getPadCSS() +
-    '.khata-page { width: 100%; padding: 0; }' +
-    'table { width: 100%; border-collapse: collapse; table-layout: fixed; }' +
-    'th, td { border: 1px solid #000; padding: 6px 4px; text-align: center; vertical-align: middle; word-wrap: break-word; }' +
-    'thead tr { background-color: #d6e4d6; }' +
-    'th { font-size: 12px; font-weight: 700; }' +
-    'tbody tr:nth-child(even) { background-color: #f9f9f9; }' +
-    '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
-    '</style></head><body>' + memberHtml + '</body></html>');
+    printWindow.document.write('<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">' +
+        '<title>' + member.name + ' - বাৎসরিক বিবরণী ' + englishToBanglaNum(selectedYear.toString()) + '</title>' +
+        '<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">' +
+        '<style>' + getKhataPrintCSS(false) + '</style></head><body>' + memberHtml + '</body></html>');
 
     printWindow.document.close();
     printWindow.focus();
@@ -5909,8 +6024,7 @@ function generateAllMembersKhata() {
     } else if (yearSelectMake && yearSelectMake.value) {
         selectedYear = parseInt(yearSelectMake.value);
     }
-    
-    // Approved active members
+
     const approvedActiveMembers = state.members.filter(m => {
         if (!m) return false;
         const st = (m.status || '').toLowerCase();
@@ -5921,319 +6035,23 @@ function generateAllMembersKhata() {
         alert("খাতা তৈরি করার জন্য কোনো অনুমোদিত সক্রিয় সদস্য পাওয়া যায়নি!");
         return;
     }
-    
-    // Sort members numerically by realIndex/ID
-    const activeMembers = [...approvedActiveMembers];
-    activeMembers.sort((a, b) => {
-        const indexA = state.members.findIndex(m => m.id === a.id);
-        const indexB = state.members.findIndex(m => m.id === b.id);
-        return indexA - indexB;
+
+    const activeMembers = [...approvedActiveMembers].sort((a, b) => {
+        return state.members.findIndex(m => m.id === a.id) - state.members.findIndex(m => m.id === b.id);
     });
-    
-    let htmlContent = '';
-    const months = ['জানুয়ারি', 'ফেব্রুয়ারী', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1; // 1 to 12
 
-    const mosqueName = state.settings.mosque_name || state.settings.mosqueName || DEFAULT_SETTINGS.mosque_name || 'মসজিদের নাম';
-    const mosqueAddress = state.settings.mosque_address || state.settings.address || DEFAULT_SETTINGS.mosque_address || '';
-    const logoSrc = state.settings.logo_base64 || state.settings.logoData || '';
-    
-    activeMembers.forEach(member => {
-        const realIndex = state.members.findIndex(m => m.id === member.id) + 1;
-        const memberNum = englishToBanglaNum(String(realIndex).padStart(2, '0'));
-        
-        let tableRows = '';
-        let totalMonthlyFeeSum = 0;
-        let totalClaimSum = 0;
-        let totalPaidSum = 0;
-        let totalRemainingDueSum = 0;
+    const htmlContent = activeMembers.map(member => buildMemberKhataHTML(member, selectedYear)).join('');
 
-        // Opening arrears computation prior to selectedYear
-        let runningArrear = parseFloat(member.opening_arrears || 0);
-        const joinParts = (member.join_date || '2025-01-01').split('-');
-        const joinYear = parseInt(joinParts[0]) || 2025;
-        const joinMonth = parseInt(joinParts[1]) || 1;
-
-        if (joinYear < selectedYear) {
-            for (let y = joinYear; y < selectedYear; y++) {
-                const sM = y === joinYear ? joinMonth : 1;
-                for (let m = sM; m <= 12; m++) {
-                    const sub = state.subscriptions.find(s => s.member_id === member.id && s.year === y && s.month === m);
-                    const fee = member.member_type === 'Free' ? 0 : (parseFloat(member.monthly_fee) || 0);
-                    const paid = sub ? parseFloat(sub.amount_paid || 0) : 0;
-                    runningArrear = (runningArrear + fee) - paid;
-                }
-            }
-        }
-
-        const isFutureYear = selectedYear > currentYear;
-        const isPastYear = selectedYear < currentYear;
-        let initialBokiaForYear = member.member_type === 'Free' ? 0 : Math.max(0, runningArrear);
-        let futureAdvancePaidSum = 0;
-
-        months.forEach((monthName, index) => {
-            const mNum = index + 1;
-            const isFutureMonth = isFutureYear || (selectedYear === currentYear && mNum > currentMonth);
-            const isBeforeJoin = (selectedYear === joinYear && mNum < joinMonth) || (selectedYear < joinYear);
-            const sub = state.subscriptions.find(s => s.member_id === member.id && s.year === selectedYear && s.month === mNum);
-            
-            let monthlyFee = (member.member_type === 'Free' || isBeforeJoin) ? 0 : (parseFloat(member.monthly_fee) || 0);
-            let paid = sub ? parseFloat(sub.amount_paid || 0) : 0;
-
-            let currentMonthBokia = 0;
-            let totalClaim = 0;
-            let remainingDue = 0;
-            let remainingDueText = '—';
-            const showJanCarryover = (mNum === 1 && initialBokiaForYear > 0 && member.member_type !== 'Free');
-            let receiptNo = sub && sub.receipt_no ? englishToBanglaNum(sub.receipt_no.toString()) : '';
-            if (!receiptNo && sub && sub.status === 'Paid') receiptNo = '—';
-
-            let collector = sub && sub.collector ? sub.collector : '';
-            if (!collector && sub && sub.last_payment_date) {
-                const matchingTx = state.transactions.find(t => t.member_id === member.id && t.date === sub.last_payment_date);
-                if (matchingTx) collector = matchingTx.created_by || matchingTx.collected_by || '';
-            }
-
-            if (isBeforeJoin) {
-                remainingDueText = '—';
-            } else if (isFutureMonth) {
-                // Show previous year's carryover arrears in January's বকেয়া column
-                if (showJanCarryover) {
-                    currentMonthBokia = initialBokiaForYear;
-                }
-                if (paid > 0) {
-                    remainingDueText = '<span style="color: #1b5e20;">পরিশোধিত (অগ্রিম)</span>';
-                    totalPaidSum += paid;
-                    futureAdvancePaidSum += paid;
-                } else {
-                    remainingDueText = '—';
-                }
-            } else {
-                // Past and Current Months: calculate claims and arrears
-                currentMonthBokia = Math.max(0, runningArrear);
-                totalClaim = Math.max(0, runningArrear + monthlyFee);
-                runningArrear = (runningArrear + monthlyFee) - paid;
-                remainingDue = Math.max(0, runningArrear);
-
-                if (member.member_type === 'Free') {
-                    remainingDueText = '<span style="color: #1565c0;">মওকুফ</span>';
-                } else if (remainingDue > 0) {
-                    remainingDueText = `<span style="color: #b71c1c; font-weight: 700;">৳ ${englishToBanglaNum(remainingDue.toFixed(0))}</span>`;
-                } else {
-                    remainingDueText = '<span style="color: #1b5e20; font-weight: 700;">পরিশোধিত</span>';
-                }
-
-                totalMonthlyFeeSum += monthlyFee;
-                totalClaimSum += totalClaim;
-                totalPaidSum += paid;
-                totalRemainingDueSum = remainingDue;
-            }
-
-            const bokiaCellHtml = (currentMonthBokia > 0 && (!isFutureMonth || showJanCarryover))
-                ? `<span style="color: #b71c1c; font-weight: 700;">${englishToBanglaNum(currentMonthBokia.toFixed(0))}</span>`
-                : '—';
-
-            tableRows += `
-                <tr style="${isFutureMonth ? 'background-color: #fafafa; color: #777;' : ''}">
-                    <td style="text-align: left; font-weight: bold;">${monthName} ${isFutureMonth ? '<small style="font-weight:normal;color:#999;">(অগ্রিম)</small>' : ''}</td>
-                    <td>${bokiaCellHtml}</td>
-                    <td>${!isFutureMonth && monthlyFee > 0 ? englishToBanglaNum(monthlyFee.toFixed(0)) : (isFutureMonth ? '—' : '০')}</td>
-                    <td>${!isFutureMonth && totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : '—'}</td>
-                    <td>${receiptNo || '—'}</td>
-                    <td>${paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : '—'}</td>
-                    <td>${remainingDueText}</td>
-                    <td>${collector || '—'}</td>
-                </tr>
-            `;
-        });
-        
-        // For future year (e.g. 2027 printed in Dec 2026), preserve carryover arrears minus any advance paid for that year
-        if (isFutureYear && member.member_type !== 'Free') {
-            totalRemainingDueSum = Math.max(0, initialBokiaForYear - futureAdvancePaidSum);
-        }
-
-        const periodSubtitle = isFutureYear
-            ? `বছর: ${englishToBanglaNum(selectedYear.toString())} খ্রি: (পূর্ববর্তী জেরসহ)`
-            : (isPastYear
-                ? `বছর: ${englishToBanglaNum(selectedYear.toString())} খ্রি: (বার্ষিক চূড়ান্ত)`
-                : `বছর: ${englishToBanglaNum(selectedYear.toString())} খ্রি: (বর্তমান মাস পর্যন্ত)`);
-        const totalRowLabel = isFutureYear ? 'সর্ব মোট (বছর শেষে)' : (isPastYear ? 'সর্ব মোট (বছর শেষে)' : 'সর্ব মোট (বর্তমান মাস পর্যন্ত)');
-        const totalBokiaCell = isFutureYear ? '—' : (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—');
-
-        const totalDueDisplay = member.member_type === 'Free'
-            ? `<span style="color: #1565c0; font-weight: 800;">মওকুফ</span>`
-            : (totalRemainingDueSum > 0 
-                ? `<span style="color: #b71c1c; font-weight: 800;">অপরিশোধিত<br><small style="font-size:11px;">৳ ${englishToBanglaNum(totalRemainingDueSum.toFixed(0))}</small></span>` 
-                : `<span style="color: #1b5e20; font-weight: 800;">পরিশোধিত</span>`);
-        const topStatusDisplay = member.member_type === 'Free'
-            ? `<span style="color:#1565c0; font-weight: 800;">মওকুফ</span>`
-            : (totalRemainingDueSum > 0
-                ? `<span style="color:#b71c1c; font-weight: 800;">অপরিশোধিত (৳ ${englishToBanglaNum(totalRemainingDueSum.toFixed(0))})</span>`
-                : `<span style="color:#1b5e20; font-weight: 800;">পরিশোধিত</span>`);
-        const footerStatusDisplay = member.member_type === 'Free'
-            ? `<span style="color: #1565c0; font-weight: bold;">ফ্রি সদস্য (মওকুফ)।</span>`
-            : (totalRemainingDueSum > 0
-                ? `<span style="color: #b71c1c; font-weight: bold;">অপরিশোধিত — সর্বমোট বকেয়া পরিমাণ ৳ ${englishToBanglaNum(totalRemainingDueSum.toFixed(0))}</span>`
-                : `<span style="color: #1b5e20; font-weight: bold;">বর্তমান মাস পর্যন্ত সকল চাঁদা সফলভাবে পরিশোধিত হয়েছে।</span>`);
-
-        tableRows += `
-            <tr style="font-weight: bold; background-color: #f0f4f1; border-top: 2px solid #000;">
-                <td style="text-align: left;">${totalRowLabel}</td>
-                <td>${totalBokiaCell}</td>
-                <td>${totalMonthlyFeeSum > 0 ? englishToBanglaNum(totalMonthlyFeeSum.toFixed(0)) : (isFutureYear ? '—' : '০')}</td>
-                <td>${totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—'}</td>
-                <td></td>
-                <td>${totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : (isFutureYear ? '—' : '০')}</td>
-                <td>${totalDueDisplay}</td>
-                <td></td>
-            </tr>
-        `;
-        
-        const paidWords = totalPaidSum > 0 ? numberToBanglaWords(totalPaidSum) : 'শূন্য';
-        const memberNoBadge = `<span style="display:inline-block; font-weight: 800; font-size: 13px; border: 1.5px solid #0f5132; padding: 5px 12px; border-radius: 7px; background: #f4faf6; color: #0f5132; white-space: nowrap;">সদস্য নং: ${memberNum}</span>`;
-
-        const memberHtml = `
-            <div class="khata-page">
-                ${getPadHeaderHTML('মাসিক চাঁদা আদায় বহি (খাতা)', periodSubtitle, 'আদায়-খাতা/' + englishToBanglaNum(selectedYear.toString()), '', memberNoBadge)}
-                
-                <div class="khata-top-info" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: bold; font-size: 13.5px; background: #fdfdfd; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px;">
-                    <div>নাম: <span style="font-weight: normal; margin-left: 4px;">${member.name}</span></div>
-                    <div>মোবাইল: <span style="font-weight: normal; margin-left: 4px;">${member.phone ? englishToBanglaNum(member.phone) : '—'}</span></div>
-                    <div>বর্তমান স্থিতি: <span style="margin-left: 4px;">${topStatusDisplay}</span></div>
-                </div>
-                
-                <table>
-                    <thead>
-                        <tr>
-                            <th style="width: 15%;">মাস</th>
-                            <th style="width: 11%;">বকেয়া</th>
-                            <th style="width: 13%;">মাসিক চাঁদা</th>
-                            <th style="width: 12%;">মোট দাবী</th>
-                            <th style="width: 13%;">রশিদ নম্বর</th>
-                            <th style="width: 12%;">মোট আদায়</th>
-                            <th style="width: 14%;">মোট বাকী / স্থিতি</th>
-                            <th style="width: 10%;">আদায়কারী</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${tableRows}
-                    </tbody>
-                </table>
-                
-                <div class="khata-footer" style="margin-top: 20px; font-size: 13px; line-height: 1.8;">
-                    উক্ত সদস্য থেকে ${englishToBanglaNum(selectedYear.toString())} সালে সর্ব মোট ${totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '০'} টাকা গ্রহণ করা হয়েছে। (কথায়: ${paidWords} টাকা)<br>
-                    <strong>বর্তমান হিসাব স্থিতি:</strong> ${footerStatusDisplay}
-                </div>
-                
-                <div class="khata-signatures" style="display: flex; justify-content: space-between; margin-top: 40px; font-weight: bold; font-size: 13px;">
-                    <div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">কোষাধ্যক্ষ</div>
-                    <div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">সাধারণ সম্পাদক</div>
-                    <div style="border-top: 1px solid #000; padding-top: 5px; width: 140px; text-align: center;">সভাপতি</div>
-                </div>
-            </div>
-        `;
-        
-        htmlContent += memberHtml;
-    });
-    
-    // ── Open a clean A4 print window (no mobile-frame influence) ──
     const printWindow = window.open('', '_blank', 'width=900,height=700');
     if (!printWindow) {
         alert("পপ-আপ ব্লক করা আছে। অনুগ্রহ করে ব্রাউজারে এই সাইটের জন্য পপ-আপ অনুমতি দিন এবং আবার চেষ্টা করুন।");
         return;
     }
 
-    printWindow.document.write(`<!DOCTYPE html>
-<html lang="bn">
-<head>
-    <meta charset="UTF-8">
-    <title>আদায় খাতা - ${englishToBanglaNum(selectedYear.toString())} খ্রি:</title>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif;
-            font-size: 13px;
-            color: #000;
-            background: #fff;
-        }
-        @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }
-        ${getPadCSS()}
-
-        .khata-page {
-            width: 100%;
-            page-break-after: always;
-            padding: 0;
-        }
-        .khata-page:last-child { page-break-after: auto; }
-
-        .khata-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: center;
-            position: relative;
-            border-bottom: 2px solid #000;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-            min-height: 80px;
-        }
-        .khata-logo {
-            position: absolute; left: 0; top: 0;
-            width: 68px; height: 68px; object-fit: contain;
-        }
-        .khata-title-block { text-align: center; }
-        .khata-title-block h2 { font-size: 20px; font-weight: 700; margin-bottom: 3px; }
-        .khata-title-block p { font-size: 12px; color: #444; margin-bottom: 3px; }
-        .khata-title-block h3 {
-            font-size: 16px; font-weight: 700; margin-bottom: 4px;
-            border-bottom: 1px solid #555; display: inline-block; padding-bottom: 2px;
-        }
-        .year-text { font-size: 14px; font-weight: 700; color: #000; }
-        .khata-serial {
-            position: absolute; right: 0; top: 0;
-            font-size: 13px; font-weight: 700;
-            border: 1px solid #000; padding: 4px 10px; border-radius: 4px;
-        }
-
-        .khata-member-info {
-            display: flex; justify-content: space-between;
-            font-size: 14px; margin-bottom: 10px;
-            padding: 6px 0; border-bottom: 1px dashed #888;
-        }
-
-        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        th, td {
-            border: 1px solid #000; padding: 6px 4px;
-            text-align: center; vertical-align: middle; word-wrap: break-word;
-        }
-        thead tr { background-color: #d6e4d6; }
-        th { font-size: 12px; font-weight: 700; }
-        tbody tr:nth-child(even) { background-color: #f9f9f9; }
-        .total-row { background-color: #e8e8e8 !important; font-weight: 700; }
-
-        .khata-footer {
-            margin-top: 18px; font-size: 13px; line-height: 1.9;
-            border-top: 1px dashed #888; padding-top: 10px;
-        }
-        .khata-signatures {
-            display: flex; justify-content: space-between; margin-top: 40px;
-        }
-        .sig-box {
-            text-align: center; width: 160px;
-            border-top: 1px solid #000; padding-top: 5px;
-            font-size: 13px; font-weight: 700;
-        }
-        @media print {
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-    </style>
-</head>
-<body>
-${htmlContent}
-</body>
-</html>`);
+    printWindow.document.write('<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">' +
+        '<title>আদায় খাতা - ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি:</title>' +
+        '<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">' +
+        '<style>' + getKhataPrintCSS(true) + '</style></head><body>' + htmlContent + '</body></html>');
 
     printWindow.document.close();
     printWindow.focus();
