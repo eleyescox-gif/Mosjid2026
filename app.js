@@ -5699,30 +5699,33 @@ function getLatestAdvanceTxMeta(memberId) {
 function getKhataPrintCSS(multiPage) {
     return [
         '* { margin: 0; padding: 0; box-sizing: border-box; }',
-        'body { font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif; font-size: 11.5px; color: #000; background: #fff; }',
+        'body { font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif; font-size: 12.5px; color: #000; background: #fff; }',
         '@page { size: A4 portrait; margin: 12mm 1in 14mm 1in; }',
         getPadCSS(),
-        '.official-pad-header { margin-bottom: 8px; }',
-        '.pad-top-row { min-height: 62px; padding-bottom: 4px; }',
-        '.pad-logo-wrapper { width: 58px; height: 58px; }',
-        '.pad-title-wrapper { padding: 0 92px; }',
-        '.pad-institution-name { font-size: 20px; }',
-        '.pad-subtitle-info { font-size: 11px; }',
-        '.pad-subbar-row { font-size: 11px; margin-bottom: 8px; }',
-        '.pad-report-title-wrapper { margin-bottom: 9px; }',
-        '.pad-report-main-title { font-size: 14px; padding: 2px 16px; }',
-        '.pad-report-period { font-size: 11.5px; margin-top: 2px; }',
-        '.khata-page { width: 100%; padding: 0;' + (multiPage ? ' page-break-after: always;' : '') + ' }',
-        '.khata-page:last-child { page-break-after: auto; }',
-        'table.khata-table { width: 100%; border-collapse: collapse; table-layout: fixed; }',
-        'table.khata-table th, table.khata-table td { border: 1px solid #000; padding: 4px 3px; font-size: 11px; line-height: 1.25; text-align: center; vertical-align: middle; word-wrap: break-word; }',
-        'table.khata-table thead tr { background-color: #d6e4d6; }',
-        'table.khata-table th { font-size: 11px; font-weight: 700; }',
+        '.official-pad-header { margin-bottom: 12px; }',
+        '.pad-top-row { min-height: 70px; padding-bottom: 6px; }',
+        '.pad-logo-wrapper { width: 64px; height: 64px; }',
+        '.pad-title-wrapper { padding: 0 96px; }',
+        '.pad-institution-name { font-size: 21px; }',
+        '.pad-subtitle-info { font-size: 11.5px; }',
+        '.pad-subbar-row { font-size: 11.5px; margin-bottom: 12px; }',
+        '.pad-report-title-wrapper { margin-bottom: 14px; }',
+        '.pad-report-main-title { font-size: 15px; padding: 3px 20px; }',
+        '.pad-report-period { font-size: 12.5px; margin-top: 4px; }',
+        '.khata-page { width: 100%; min-height: 266mm; display: flex; flex-direction: column; padding: 0;' + (multiPage ? ' page-break-after: always; break-after: page;' : '') + ' }',
+        '.khata-page:last-child { page-break-after: auto; break-after: auto; }',
+        '.khata-top-info { padding: 9px 12px !important; margin-bottom: 14px !important; font-size: 12.5px !important; }',
+        'table.khata-table { width: 100%; border-collapse: collapse; table-layout: fixed; flex: 1 0 auto; }',
+        'table.khata-table thead tr { background-color: #d6e4d6; height: 38px; }',
+        'table.khata-table th { border: 1px solid #000; padding: 6px 3px; font-size: 11.5px; font-weight: 700; text-align: center; vertical-align: middle; }',
+        'table.khata-table tbody tr { height: 42px; }',
+        'table.khata-table td { border: 1px solid #000; padding: 8px 4px; font-size: 12px; line-height: 1.3; text-align: center; vertical-align: middle; word-wrap: break-word; }',
         'table.khata-table tbody tr:nth-child(even) { background-color: #f9f9f9; }',
-        '.khata-footer { margin-top: 12px; font-size: 11.5px; line-height: 1.6; border-top: 1px dashed #888; padding-top: 7px; }',
-        '.khata-signatures { display: flex; justify-content: space-between; margin-top: 34px; font-weight: bold; font-size: 11.5px; }',
-        '.khata-sig-line { border-top: 1px solid #000; padding-top: 4px; width: 128px; text-align: center; }',
-        '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }'
+        'table.khata-table tbody tr.khata-total-row { height: 44px; background-color: #f0f4f1 !important; border-top: 2px solid #000; font-weight: 700; }',
+        '.khata-footer { margin-top: 18px; font-size: 12.5px; line-height: 1.75; border-top: 1px dashed #888; padding-top: 10px; }',
+        '.khata-signatures { display: flex; justify-content: space-between; margin-top: auto; padding-top: 52px; padding-bottom: 8px; font-weight: bold; font-size: 12.5px; }',
+        '.khata-sig-line { border-top: 1px solid #000; padding-top: 6px; width: 136px; text-align: center; }',
+        '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .khata-page { height: 266mm; min-height: 266mm; } }'
     ].join('\n');
 }
 
@@ -5886,18 +5889,20 @@ function buildMemberKhataHTML(member, selectedYear) {
 
         const bokiaCellHtml = currentMonthBokia > 0
             ? '<span style="color:#b71c1c;font-weight:700;">' + englishToBanglaNum(currentMonthBokia.toFixed(0)) + '</span>'
-            : '—';
+            : (isFutureMonth ? '' : '—');
+        const blankDash = isFutureMonth ? '' : '—';
+        const cleanRemText = (isFutureMonth && remainingDueText === '—') ? '' : remainingDueText;
 
-        // Image 3: Remove "(অগ্রিম)" suffix completely — clean month name only!
+        // Image 3: Remove "(অগ্রিম)" suffix completely; leave future blank writing boxes clean for pen entry!
         tableRows += '<tr>' +
             '<td style="text-align:left;font-weight:700;padding-left:6px;">' + monthName + '</td>' +
             '<td>' + bokiaCellHtml + '</td>' +
-            '<td>' + (rowFee > 0 ? englishToBanglaNum(rowFee.toFixed(0)) : (isFutureMonth ? '—' : '০')) + '</td>' +
-            '<td style="font-weight:' + (totalClaim > 0 ? '700' : '400') + ';">' + (totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : '—') + '</td>' +
-            '<td>' + (receiptNo || '—') + '</td>' +
-            '<td style="font-weight:' + (paid > 0 ? '700' : '400') + ';color:' + (paid > 0 ? '#1b5e20' : 'inherit') + ';">' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : '—') + '</td>' +
-            '<td>' + remainingDueText + '</td>' +
-            '<td style="font-size:10px;">' + (collector || '—') + '</td>' +
+            '<td>' + (rowFee > 0 ? englishToBanglaNum(rowFee.toFixed(0)) : (isFutureMonth ? '' : '০')) + '</td>' +
+            '<td style="font-weight:' + (totalClaim > 0 ? '700' : '400') + ';">' + (totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : blankDash) + '</td>' +
+            '<td>' + (receiptNo || blankDash) + '</td>' +
+            '<td style="font-weight:' + (paid > 0 ? '700' : '400') + ';color:' + (paid > 0 ? '#1b5e20' : 'inherit') + ';">' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : blankDash) + '</td>' +
+            '<td>' + cleanRemText + '</td>' +
+            '<td style="font-size:10.5px;">' + (collector || blankDash) + '</td>' +
             '</tr>';
     });
 
@@ -5912,9 +5917,9 @@ function buildMemberKhataHTML(member, selectedYear) {
             ? 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বার্ষিক চূড়ান্ত)'
             : 'বছর: ' + englishToBanglaNum(selectedYear.toString()) + ' খ্রি: (বর্তমান মাস পর্যন্ত)');
 
+    const isStartOfYear = isFutureYear || (selectedYear === currentYear && currentMonth === 1);
     // Image 3: Remove "(বছর শেষে)" — just "সর্ব মোট"
     const totalRowLabel = isPastYear || isFutureYear ? 'সর্ব মোট' : 'সর্ব মোট (বর্তমান মাস পর্যন্ত)';
-    const totalBokiaCell = isFutureYear ? (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—') : (initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—');
 
     // Image 2: "অপরিশোধিত" ONLY at top header — NEVER in bottom total cell or footer!
     const topStatusDisplay = member.member_type === 'Free'
@@ -5923,21 +5928,34 @@ function buildMemberKhataHTML(member, selectedYear) {
             ? '<span style="color:#b71c1c;font-weight:800;">অপরিশোধিত (৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + ')</span>'
             : '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>');
 
-    const totalDueCell = member.member_type === 'Free'
-        ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
-        : (totalRemainingDueSum > 0
-            ? '<span style="color:#b71c1c;font-weight:800;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
-            : (totalPaidSum > 0
-                ? '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>'
-                : '—'));
+    // Requirement (v23): At start of year (future year or Jan of new year), leave ALL numeric cells in সর্ব মোট row BLANK!
+    let totalBokiaCell = '';
+    let totalFeeCell = '';
+    let totalClaimCell = '';
+    let totalPaidCell = '';
+    let totalDueCell = '';
 
-    tableRows += '<tr style="font-weight:bold;background-color:#f0f4f1;border-top:2px solid #000;">' +
+    if (!isStartOfYear) {
+        totalBokiaCell = initialBokiaForYear > 0 ? englishToBanglaNum(initialBokiaForYear.toFixed(0)) : '—';
+        totalFeeCell = totalMonthlyFeeSum > 0 ? englishToBanglaNum(totalMonthlyFeeSum.toFixed(0)) : '—';
+        totalClaimCell = totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—';
+        totalPaidCell = totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '—';
+        totalDueCell = member.member_type === 'Free'
+            ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
+            : (totalRemainingDueSum > 0
+                ? '<span style="color:#b71c1c;font-weight:800;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
+                : (totalPaidSum > 0
+                    ? '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>'
+                    : '—'));
+    }
+
+    tableRows += '<tr class="khata-total-row">' +
         '<td style="text-align:left;padding-left:6px;">' + totalRowLabel + '</td>' +
         '<td>' + totalBokiaCell + '</td>' +
-        '<td>' + (totalMonthlyFeeSum > 0 ? englishToBanglaNum(totalMonthlyFeeSum.toFixed(0)) : '—') + '</td>' +
-        '<td>' + (totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—') + '</td>' +
+        '<td>' + totalFeeCell + '</td>' +
+        '<td>' + totalClaimCell + '</td>' +
         '<td></td>' +
-        '<td style="color:#1b5e20;">' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '—') + '</td>' +
+        '<td style="color:#1b5e20;">' + totalPaidCell + '</td>' +
         '<td>' + totalDueCell + '</td>' +
         '<td></td>' +
         '</tr>';

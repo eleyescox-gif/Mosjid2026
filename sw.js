@@ -1,8 +1,8 @@
-const CACHE_NAME = 'mosque-app-cache-v22';
+const CACHE_NAME = 'mosque-app-cache-v23';
 const urlsToCache = [
   './',
   './index.html',
-  './app.js?v=2026.12.30.2',
+  './app.js?v=2026.12.30.3',
   './firebase-db.js?v=2026.12.07.1',
   './style.css?v=2026.12.30.2',
   './manifest.json',
