@@ -42,7 +42,7 @@ html, body {
 }
 
 body {
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', 'Inter', sans-serif;
+    font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', 'Inter', sans-serif;
     color: var(--text-main);
     line-height: 1.6;
     display: flex;
@@ -1735,7 +1735,7 @@ textarea.form-control {
         color: black !important;
         padding: 0 !important;
         margin: 0 !important;
-        font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', sans-serif !important;
+        font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', sans-serif !important;
     }
 
     /* Only show the targeted print area based on the active body class */
@@ -1820,7 +1820,7 @@ textarea.form-control {
         color: #000 !important;
         text-align: center;
         vertical-align: middle;
-        font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', sans-serif !important;
+        font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', sans-serif !important;
     }
 
     #printableKhataArea th {

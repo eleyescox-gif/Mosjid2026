@@ -4156,7 +4156,7 @@ function getPadHeaderHTML(reportTitle, periodLabel = '', refSuffix = '', customD
 
 function getPadCSS() {
     return `
-    .official-pad-header { width: 100%; margin-bottom: 12px; font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif; }
+    .official-pad-header { width: 100%; margin-bottom: 12px; font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', Arial, sans-serif; }
     .pad-top-row { display: flex; align-items: center; justify-content: center; position: relative; padding-bottom: 6px; min-height: 75px; }
     .pad-logo-wrapper { position: absolute; left: 0; top: 0; width: 72px; height: 72px; border-radius: 50%; background: #ffffff; border: 1.5px solid #0f5132; box-shadow: 0 2px 6px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px; }
     .pad-logo-wrapper img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
@@ -4288,7 +4288,7 @@ const mosqueN = state.settings.mosque_name || state.settings.mosqueName || DEFAU
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Hind Siliguri','Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;font-size:12px;color:#000;background:#fff;}
+body{font-family:'Noto Sans Bengali', 'Hind Siliguri','SolaimanLipi',Arial,sans-serif;font-size:12px;color:#000;background:#fff;}
 @page{size:A4;margin:12mm 12mm 15mm 12mm;}
 ${getPadCSS()}
 .sstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
@@ -5429,7 +5429,7 @@ function showSimulatedSMSToast(msg) {
         border-radius: 12px;
         box-shadow: 0 10px 25px rgba(0,0,0,0.3);
         z-index: 999999;
-        font-family: 'Hind Siliguri', sans-serif;
+        font-family: 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
         font-size: 13px;
         max-width: 90%;
         width: 380px;
@@ -5699,7 +5699,7 @@ function getLatestAdvanceTxMeta(memberId) {
 function getKhataPrintCSS(multiPage) {
     return [
         '* { margin: 0; padding: 0; box-sizing: border-box; }',
-        'body { font-family: "Hind Siliguri", "Noto Sans Bengali", "SolaimanLipi", Arial, sans-serif; font-size: 11.5px; color: #000; background: #fff; }',
+        'body { font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif; font-size: 11.5px; color: #000; background: #fff; }',
         '@page { size: A4 portrait; margin: 12mm 1in 14mm 1in; }',
         getPadCSS(),
         '.official-pad-header { margin-bottom: 8px; }',
@@ -6204,7 +6204,7 @@ function generateYearlyPrintReport(targetMemberId) {
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif; font-size: 11px; color: #000; background: #fff; padding: 10mm; }
+  body { font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', Arial, sans-serif; font-size: 11px; color: #000; background: #fff; padding: 10mm; }
   @page { size: A4 portrait; margin: 10mm; }
   
   .header-container { display: flex; align-items: center; position: relative; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; min-height: 75px; }
@@ -6430,7 +6430,7 @@ function printAllMembersList() {
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
+  body { font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
   @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }
   .header { display: flex; align-items: flex-start; justify-content: center; position: relative; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; min-height: 75px; }
   .logo { position: absolute; left: 0; top: 0; width: 68px; height: 68px; object-fit: contain; }
@@ -6561,7 +6561,7 @@ function printArrearsList() {
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
+  body { font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
   @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }
   .header { display: flex; align-items: flex-start; justify-content: center; position: relative; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; min-height: 75px; }
   .logo { position: absolute; left: 0; top: 0; width: 68px; height: 68px; object-fit: contain; }
@@ -7030,7 +7030,7 @@ function generateMonthlyMemberCollectionReport(customMonth, customYear, customMo
         '<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">' +
         '<style>' +
         '* { margin: 0; padding: 0; box-sizing: border-box; }' +
-        'body { font-family: "Hind Siliguri", "Noto Sans Bengali", "SolaimanLipi", Arial, sans-serif; font-size: 11px; color: #000; background: #fff; padding: 8mm; }' +
+        'body { font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", Arial, sans-serif; font-size: 11px; color: #000; background: #fff; padding: 8mm; }' +
         '@page { size: A4 portrait; margin: 8mm 8mm 12mm 8mm; }' +
         'table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 14px; table-layout: fixed; }' +
         'th, td { border: 1px solid #333; padding: 5px 3px; vertical-align: middle; word-wrap: break-word; }' +
