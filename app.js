@@ -5844,8 +5844,8 @@ function buildMemberKhataHTML(member, selectedYear) {
                 if (paid > 0) {
                     const janRem = Math.max(0, totalClaim - paid);
                     remainingDueText = janRem > 0
-                        ? '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(janRem.toFixed(0)) + '</span>'
-                        : '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+                        ? '<span style="color:#000;font-weight:700;">৳ ' + englishToBanglaNum(janRem.toFixed(0)) + '</span>'
+                        : '<span style="color:#000;font-weight:700;">পরিশোধিত</span>';
                     totalPaidSum += paid;
                     futureAdvancePaidSum += paid;
                 } else {
@@ -5861,8 +5861,8 @@ function buildMemberKhataHTML(member, selectedYear) {
                 futureAdvancePaidSum += paid;
                 const advRem = Math.max(0, rowFee - paid);
                 remainingDueText = advRem > 0
-                    ? '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(advRem.toFixed(0)) + '</span>'
-                    : '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+                    ? '<span style="color:#000;font-weight:700;">৳ ' + englishToBanglaNum(advRem.toFixed(0)) + '</span>'
+                    : '<span style="color:#000;font-weight:700;">পরিশোধিত</span>';
             } else {
                 remainingDueText = '—';
             }
@@ -5874,11 +5874,11 @@ function buildMemberKhataHTML(member, selectedYear) {
             const remainingDue = Math.max(0, runningArrear);
 
             if (member.member_type === 'Free') {
-                remainingDueText = '<span style="color:#1565c0;font-weight:700;">মওকুফ</span>';
+                remainingDueText = '<span style="color:#000;font-weight:700;">মওকুফ</span>';
             } else if (remainingDue > 0) {
-                remainingDueText = '<span style="color:#b71c1c;font-weight:700;">৳ ' + englishToBanglaNum(remainingDue.toFixed(0)) + '</span>';
+                remainingDueText = '<span style="color:#000;font-weight:700;">৳ ' + englishToBanglaNum(remainingDue.toFixed(0)) + '</span>';
             } else {
-                remainingDueText = '<span style="color:#1b5e20;font-weight:700;">পরিশোধিত</span>';
+                remainingDueText = '<span style="color:#000;font-weight:700;">পরিশোধিত</span>';
             }
 
             totalMonthlyFeeSum += rowFee;
@@ -5888,7 +5888,7 @@ function buildMemberKhataHTML(member, selectedYear) {
         }
 
         const bokiaCellHtml = currentMonthBokia > 0
-            ? '<span style="color:#b71c1c;font-weight:700;">' + englishToBanglaNum(currentMonthBokia.toFixed(0)) + '</span>'
+            ? '<span style="color:#000;font-weight:700;">' + englishToBanglaNum(currentMonthBokia.toFixed(0)) + '</span>'
             : (isFutureMonth ? '' : '—');
         const blankDash = isFutureMonth ? '' : '—';
         const cleanRemText = (isFutureMonth && remainingDueText === '—') ? '' : remainingDueText;
@@ -5900,7 +5900,7 @@ function buildMemberKhataHTML(member, selectedYear) {
             '<td>' + (rowFee > 0 ? englishToBanglaNum(rowFee.toFixed(0)) : (isFutureMonth ? '' : '০')) + '</td>' +
             '<td style="font-weight:' + (totalClaim > 0 ? '700' : '400') + ';">' + (totalClaim > 0 ? englishToBanglaNum(totalClaim.toFixed(0)) : blankDash) + '</td>' +
             '<td>' + (receiptNo || blankDash) + '</td>' +
-            '<td style="font-weight:' + (paid > 0 ? '700' : '400') + ';color:' + (paid > 0 ? '#1b5e20' : 'inherit') + ';">' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : blankDash) + '</td>' +
+            '<td style="font-weight:' + (paid > 0 ? '700' : '400') + ';color:' + (paid > 0 ? '#000' : 'inherit') + ';">' + (paid > 0 ? englishToBanglaNum(paid.toFixed(0)) : blankDash) + '</td>' +
             '<td>' + cleanRemText + '</td>' +
             '<td style="font-size:10.5px;">' + (collector || blankDash) + '</td>' +
             '</tr>';
@@ -5923,10 +5923,10 @@ function buildMemberKhataHTML(member, selectedYear) {
 
     // Image 2: "অপরিশোধিত" ONLY at top header — NEVER in bottom total cell or footer!
     const topStatusDisplay = member.member_type === 'Free'
-        ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
+        ? '<span style="color:#000;font-weight:800;">মওকুফ</span>'
         : (totalRemainingDueSum > 0
-            ? '<span style="color:#b71c1c;font-weight:800;">অপরিশোধিত (৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + ')</span>'
-            : '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>');
+            ? '<span style="color:#000;font-weight:800;">অপরিশোধিত (৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + ')</span>'
+            : '<span style="color:#000;font-weight:800;">পরিশোধিত</span>');
 
     // Requirement (v23): At start of year (future year or Jan of new year), leave ALL numeric cells in সর্ব মোট row BLANK!
     let totalBokiaCell = '';
@@ -5941,11 +5941,11 @@ function buildMemberKhataHTML(member, selectedYear) {
         totalClaimCell = totalClaimSum > 0 ? englishToBanglaNum(totalClaimSum.toFixed(0)) : '—';
         totalPaidCell = totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '—';
         totalDueCell = member.member_type === 'Free'
-            ? '<span style="color:#1565c0;font-weight:800;">মওকুফ</span>'
+            ? '<span style="color:#000;font-weight:800;">মওকুফ</span>'
             : (totalRemainingDueSum > 0
-                ? '<span style="color:#b71c1c;font-weight:800;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
+                ? '<span style="color:#000;font-weight:800;">৳ ' + englishToBanglaNum(totalRemainingDueSum.toFixed(0)) + '</span>'
                 : (totalPaidSum > 0
-                    ? '<span style="color:#1b5e20;font-weight:800;">পরিশোধিত</span>'
+                    ? '<span style="color:#000;font-weight:800;">পরিশোধিত</span>'
                     : '—'));
     }
 
@@ -5955,13 +5955,13 @@ function buildMemberKhataHTML(member, selectedYear) {
         '<td>' + totalFeeCell + '</td>' +
         '<td>' + totalClaimCell + '</td>' +
         '<td></td>' +
-        '<td style="color:#1b5e20;">' + totalPaidCell + '</td>' +
+        '<td style="color:#000;">' + totalPaidCell + '</td>' +
         '<td>' + totalDueCell + '</td>' +
         '<td></td>' +
         '</tr>';
 
     const paidWordsRaw = totalPaidSum > 0 ? numberToBanglaWords(totalPaidSum) : 'শূন্য টাকা'; const paidWords = paidWordsRaw.includes('টাকা') ? paidWordsRaw : (paidWordsRaw + ' টাকা');
-    const memberNoBadge = '<span style="display:inline-block;font-weight:800;font-size:12px;border:1.5px solid #0f5132;padding:4px 10px;border-radius:6px;background:#f4faf6;color:#0f5132;white-space:nowrap;">সদস্য নং: ' + memberNum + '</span>';
+    const memberNoBadge = '<span style="display:inline-block;font-weight:800;font-size:12px;border:1.5px solid #000;padding:4px 10px;border-radius:6px;background:#fff;color:#000;white-space:nowrap;">সদস্য নং: ' + memberNum + '</span>';
 
     return '<div class="khata-page">' +
         getPadHeaderHTML('মাসিক চাঁদা আদায় বহি (খাতা)', periodSubtitle, 'আদায়-খাতা/' + englishToBanglaNum(selectedYear.toString()), '', memberNoBadge) +
@@ -5981,7 +5981,9 @@ function buildMemberKhataHTML(member, selectedYear) {
             '<th style="width:12%;">আদায়কারী</th>' +
         '</tr></thead><tbody>' + tableRows + '</tbody></table>' +
         '<div class="khata-footer">' +
-            'উক্ত সদস্য থেকে ' + englishToBanglaNum(selectedYear.toString()) + ' সালে সর্ব মোট ' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '০') + ' টাকা গ্রহণ করা হয়েছে। (কথায়: ' + paidWords + ')' +
+            (isStartOfYear
+                ? ('উক্ত সদস্য থেকে ' + englishToBanglaNum(selectedYear.toString()) + ' সালে সর্ব মোট ......................... টাকা গ্রহণ করা হয়েছে। (কথায়: ....................................................)')
+                : ('উক্ত সদস্য থেকে ' + englishToBanglaNum(selectedYear.toString()) + ' সালে সর্ব মোট ' + (totalPaidSum > 0 ? englishToBanglaNum(totalPaidSum.toFixed(0)) : '০') + ' টাকা গ্রহণ করা হয়েছে। (কথায়: ' + paidWords + ')')) +
         '</div>' +
         '<div class="khata-signatures">' +
             '<div class="khata-sig-line">কোষাধ্যক্ষ</div>' +
